@@ -1,169 +1,94 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useRef } from 'react';
+import { REEL_COUNT, SYMBOLS } from '../game/config';
+import { useSlotMachine } from '../game/useSlotMachine';
+import type { Theme } from '../themes';
+import { Cabinet } from './Cabinet';
+import { CoinBurst } from './CoinBurst';
+import { Counter } from './Counter';
+import { Lever } from './Lever';
+import { Reel, ReelHandle } from './Reel';
+import { SymbolArt } from './SymbolArt';
 import './SlotMachine.css';
 
-// Interface representing a symbol on the slot machine reel
-interface Symbol {
-  id: number;
-  name: string;
-  value: number;
+type Game = ReturnType<typeof useSlotMachine>;
+
+function statusText({ phase, suspense, balance, bet, lastWin, winMultiple }: Game): string {
+  if (phase === 'spinning') return suspense ? 'Two of a kind…' : 'Good luck!';
+  if (phase === 'won') return `${winMultiple >= 100 ? 'Jackpot! ' : ''}You won $${lastWin.toLocaleString('en-US')}!`;
+  if (phase === 'error') return 'Spin failed. Your bet was returned.';
+  if (balance < 1) return 'Out of credit. Refill to keep playing.';
+  if (bet > balance) return 'That bet is more than your balance.';
+  if (phase === 'lost') return 'No match this time. Spin again!';
+  return 'Pull the lever or press spin';
 }
 
-// Array of available symbols with unique IDs, names (emojis), and values
-const symbols: Symbol[] = [
-  { id: 1, name: '🍒', value: 10 },
-  { id: 2, name: '🍋', value: 20 },
-  { id: 3, name: '🍊', value: 30 },
-  { id: 4, name: '🍇', value: 40 },
-  { id: 5, name: '🔔', value: 50 },
-  { id: 6, name: '💎', value: 100 },
-];
-
-// Constants defining the appearance and behavior of the slot machine
-const SYMBOL_HEIGHT = 100; // Height of each symbol in pixels
-const VISIBLE_SYMBOLS = 3; // Number of symbols visible on the reel
-const REEL_LENGTH = 100; // Total number of symbols in each reel
-
-// Main SlotMachine component
-const SlotMachine: React.FC = () => {
-  // State variables
-  const [spinning, setSpinning] = useState(false); // Whether the machine is currently spinning
-  const [balance, setBalance] = useState(1000); // Player's balance
-  const [bet, setBet] = useState(10); // Player's current bet
-  const [result, setResult] = useState(''); // Result message displayed after spin
-  const [reels, setReels] = useState<Symbol[][]>([]); // Array of symbols for each reel
-
-  // Refs for the reels to control their animations
-  const reelRefs = useRef<(HTMLDivElement | null)[]>([null, null, null]);
-
-  // useEffect hook to initialize the reels with random symbols when the component mounts
-  useEffect(() => {
-    setReels(Array(3).fill(null).map(() => generateReelSymbols()));
-  }, []);
-
-  // Function to generate an array of random symbols for a reel
-  const generateReelSymbols = (): Symbol[] => {
-    return Array(REEL_LENGTH).fill(null).map(() => symbols[Math.floor(Math.random() * symbols.length)]);
-  };
-
-  // Function to handle the spin action
-  const spin = async () => {
-    // Prevent spin if balance is insufficient or the machine is already spinning
-    if (balance < bet || spinning) {
-      return;
-    }
-
-    // Set spinning state to true and deduct the bet from the balance
-    setSpinning(true);
-    setBalance(prevBalance => prevBalance - bet);
-    setResult('Spinning...'); // Set result message to indicate spinning
-
-    try {
-      // Make an API request to get the spin results
-      const response = await fetch('/api/spin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bet }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Spin request failed');
-      }
-
-      const data = await response.json();
-
-      // Update the reels with the winning symbols and simulate random symbols for the other rows
-      const newReels = reels.map((reel, index) => {
-        const newReel = [...reel];
-        newReel[1] = symbols[data.positions[index]]; // Set the winning symbol at the second row
-        newReel[0] = symbols[Math.floor(Math.random() * symbols.length)]; // Simulate random symbol in the first row
-        newReel[2] = symbols[Math.floor(Math.random() * symbols.length)]; // Simulate random symbol in the third row
-        return newReel;
-      });
-      setReels(newReels);
-
-      // Animate the reels
-      const spinPromises = reelRefs.current.map((reel, index) => 
-        animateReel(reel, 2000 + index * 500)
-      );
-
-      // Wait for all reels to finish spinning
-      await Promise.all(spinPromises);
-
-      // Update balance with the winning amount and display the result
-      setBalance(prevBalance => prevBalance + data.winAmount);
-      setResult(`You won ${data.winAmount}!`);
-    } catch (error) {
-      // Handle any errors during the spin
-      console.error('Error:', error);
-      setResult('An error occurred. Please try again.');
-    } finally {
-      // Reset spinning state
-      setSpinning(false);
-    }
-  };
-
-  // Function to animate a reel spinning
-  const animateReel = (reel: HTMLDivElement | null, duration: number): Promise<void> => {
-    return new Promise((resolve) => {
-      if (!reel) {
-        resolve(); // Resolve if the reel reference is null
-        return;
-      }
-  
-      const startTime = performance.now(); // Get the start time of the animation
-      const startPosition = (REEL_LENGTH - VISIBLE_SYMBOLS) * SYMBOL_HEIGHT; // Start from the bottom
-      const endPosition = 0; // End at the top
-  
-      const animate = (currentTime: number) => {
-        const elapsedTime = currentTime - startTime; // Calculate elapsed time
-        const progress = Math.min(elapsedTime / duration, 1); // Calculate progress (capped at 1)
-  
-        // Easing function for smooth deceleration
-        const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
-        const easedProgress = easeOutCubic(progress); // Apply easing to the progress
-  
-        const currentPosition = startPosition - (startPosition - endPosition) * easedProgress; // Calculate the current position of the reel
-        reel.style.transform = `translateY(-${currentPosition}px)`; // Move the reel
-  
-        if (progress < 1) {
-          requestAnimationFrame(animate); // Continue the animation if progress is less than 1
-        } else {
-          resolve(); // Resolve the promise when the animation is complete
-        }
-      };
-  
-      requestAnimationFrame(animate); // Start the animation
-    });
-  };
+const SlotMachine = ({ theme }: { theme: Theme }) => {
+  const machine = useRef<HTMLDivElement>(null);
+  const reels = useRef<(ReelHandle | null)[]>([]);
+  const game = useSlotMachine(reels);
+  const { phase, spinning, suspense, balance, bet, lastWin, winningSymbol, winMultiple, canSpin } = game;
+  const won = phase === 'won';
+  const broke = balance < 1 && !spinning;
 
   return (
-    <div className="slot-machine">
+    <div className="machine" ref={machine} data-phase={phase}>
+      <Lever spinning={spinning} disabled={!canSpin} onPull={game.spin} />
+      <Cabinet theme={theme} excited={won || suspense} />
+
+      <p className="status" role="status">{statusText(game)}</p>
+
       <div className="reels">
-        {reels.map((reel, reelIndex) => (
-          <div key={reelIndex} className="reel">
-            <div className="reel-container" ref={el => reelRefs.current[reelIndex] = el}>
-              {reel.map((symbol, symbolIndex) => (
-                <div key={symbolIndex} className="symbol">
-                  {symbol.name}
-                </div>
-              ))}
-            </div>
-          </div>
+        {Array.from({ length: REEL_COUNT }, (_, i) => (
+          <Reel key={i} ref={(handle) => (reels.current[i] = handle)} won={won} firstSymbol={(4 + i) % SYMBOLS.length} />
         ))}
+        <div className="payline" />
+        <div className="glass" />
       </div>
-      <div className="controls">
-        <input
-          type="number"
-          value={bet}
-          onChange={(e) => setBet(Math.max(1, parseInt(e.target.value)))}
-          disabled={spinning}
-        />
-        <button onClick={spin} disabled={spinning}>
-          Spin
+
+      <div className="counters">
+        <Counter label="Balance" value={balance} />
+        <Counter label="Win" value={lastWin} />
+      </div>
+
+      <form
+        className="deck"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (broke) game.refill();
+          else game.spin();
+        }}
+      >
+        <button type="button" className="key" aria-label="Lower bet" disabled={spinning || bet <= 1} onClick={() => game.stepBet(-1)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19" /></svg>
         </button>
-      </div>
-      <div className="balance">Balance: ${balance}</div>
-      <div className="result">{result}</div>
+        <label className="bet">
+          <span>Bet</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={bet || ''}
+            disabled={spinning}
+            onChange={(e) => game.setBet(Number(e.target.value.replace(/\D/g, '').slice(0, 5)))}
+            onBlur={() => game.setBet((b) => Math.max(1, b))}
+          />
+        </label>
+        <button type="button" className="key" aria-label="Raise bet" disabled={spinning || bet >= balance} onClick={() => game.stepBet(1)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19M12 5V19" /></svg>
+        </button>
+        <button type="submit" className="spin" disabled={!canSpin && !broke}>{broke ? 'Refill' : 'Spin'}</button>
+      </form>
+
+      <ul className="paytable" aria-label="Three matching symbols on the centre line pay">
+        <li className="paytable-title" aria-hidden="true">Match three</li>
+        {SYMBOLS.map((symbol, i) => (
+          <li key={symbol.id} className={won && winningSymbol === i ? 'hit' : undefined} aria-label={`${symbol.label} pay ${symbol.value} times your bet`}>
+            <SymbolArt id={symbol.id} />
+            <span aria-hidden="true">×{symbol.value}</span>
+          </li>
+        ))}
+      </ul>
+
+      <CoinBurst multiple={won ? winMultiple : 0} origin={machine} />
     </div>
   );
 };

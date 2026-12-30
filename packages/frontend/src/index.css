@@ -1,14 +1,129 @@
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background-color: #f0f0f0;
+/* Page layout, scenery and postcards. The machine itself is in components/SlotMachine.css. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
-.App {
-  text-align: center;
-  padding: 20px;
+body {
+  margin: 0;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.stage {
+  /* One grid unit of the 478 x 800 machine. Everything on the machine is sized from it. */
+  --u: clamp(0.78px, min((100vw - 24px) / 478, 100vh / 850), 1.35px);
+  --u: clamp(0.78px, min((100vw - 24px) / 478, 100dvh / 850), 1.35px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(var(--u) * 22) 0 calc(var(--u) * 26);
+}
+
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  animation: arrive 0.7s ease-out;
+}
+
+.backdrop {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Gentle movement in the scenery */
+.twinkle { animation: twinkle 4s ease-in-out infinite; }
+.bob { animation: bob 5s ease-in-out infinite alternate; }
+.snowfall { animation: snowfall 26s linear infinite; }
+.smoke { animation: smoke 6s ease-in-out infinite alternate; }
+.chase { animation: chase 0.9s steps(1) infinite; }
+
+@keyframes arrive { from { opacity: 0; } }
+@keyframes twinkle { 50% { opacity: 0.25; } }
+@keyframes bob { to { transform: translate(14px, 5px); } }
+@keyframes snowfall { to { transform: translate(-40px, 1000px); } }
+@keyframes smoke { to { transform: translate(10px, -8px); } }
+@keyframes chase { 50% { stroke-dashoffset: 1; } }
+
+/* Postcards */
+.postcards {
+  position: absolute;
+  left: 28px;
+  bottom: 28px;
+  display: flex;
+}
+
+.postcard {
+  width: 132px;
+  padding: 6px 6px 3px;
+  border: 0;
+  border-radius: 3px;
+  background: #fffaf0;
+  box-shadow: 0 5px 0 -1px rgb(0 0 0 / 0.28);
+  color: var(--card-text);
+  font: 400 23px/1.2 Yellowtail, 'Brush Script MT', cursive;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.postcard:nth-child(3n + 1) { transform: rotate(-5deg); }
+.postcard:nth-child(3n + 2) { transform: translateY(-5px) rotate(3deg); }
+.postcard:nth-child(3n) { transform: rotate(-2deg); }
+.postcard:hover,
+.postcard[aria-pressed='true'] { transform: translateY(-12px) rotate(0); z-index: 1; }
+.postcard[aria-pressed='true'] { background: var(--bulb); }
+.postcard:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+
+.postcard .backdrop {
+  height: auto;
+  aspect-ratio: 8 / 5;
+}
+
+.postcard * { animation: none !important; }
+
+/* Not enough room beside the machine: postcards go underneath it */
+@media (max-width: 1020px) {
+  .stage {
+    --u: clamp(0.6px, min((100vw - 20px) / 478, (100vh - 150px) / 850), 1.35px);
+    justify-content: flex-start;
+  }
+
+  .postcards {
+    position: static;
+    margin-top: 26px;
+  }
+
+  .postcard { width: 112px; }
+}
+
+@media (max-width: 560px) {
+  .stage { --u: calc((100vw - 16px) / 478); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

@@ -1,78 +1,425 @@
-.slot-machine {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 20px;
-  background-color: #f0f0f0;
-  border-radius: 10px;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+/*
+ * Every measurement here is in grid units (--u) of the 478 x 800 drawing in Cabinet.tsx,
+ * so the controls stay on top of the artwork at any size.
+ */
+
+.machine {
+  position: relative;
+  flex: none;
+  width: calc(var(--u) * 478);
+  height: calc(var(--u) * 800);
+  color: var(--on-enamel);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.reels {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 20px;
+/* The lever sticks out to the right, so shift the box to put the cabinet in the middle */
+@media (min-width: 561px) {
+  .machine { left: calc(var(--u) * 29); }
 }
+
+/* Shadow on the ground */
+.machine::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--u) * -22);
+  bottom: calc(var(--u) * -10);
+  width: calc(var(--u) * 480);
+  height: calc(var(--u) * 34);
+  border-radius: 50%;
+  background: var(--ground-shadow);
+}
+
+.cabinet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.star {
+  transform-origin: 378px 32px;
+  animation: turn 26s linear infinite;
+}
+
+.cabinet.excited .star { animation-duration: 1.6s; }
+.cabinet.excited .chase { animation-duration: 0.22s; }
+
+@keyframes turn { to { transform: rotate(360deg); } }
+
+/* Message above the reels */
+.status {
+  position: absolute;
+  top: calc(var(--u) * 144);
+  left: calc(var(--u) * 60);
+  width: calc(var(--u) * 300);
+  margin: 0;
+  color: #fff7e4;
+  text-align: center;
+  font-size: calc(var(--u) * 19);
+  font-weight: 700;
+  line-height: calc(var(--u) * 22);
+  white-space: nowrap;
+}
+
+/*
+ * Reels: a 16-sided drum per reel, each side one symbol tall.
+ * Browsers paint tilted 3D faces at 1x and stretch them, which looks blocky on dense screens.
+ * So each face is laid out --sharpness times too big, and Reel.tsx scales it back down.
+ */
+.reels {
+  --sharpness: 1;
+  --cell: calc(var(--u) * 92);
+  --radius: calc(var(--u) * 231.26); /* (cell / 2) / tan(180deg / 16 faces) */
+  position: absolute;
+  top: calc(var(--u) * 191);
+  left: calc(var(--u) * 60);
+  display: flex;
+  gap: calc(var(--u) * 6);
+  width: calc(var(--u) * 300);
+  height: calc(var(--u) * 276);
+  overflow: hidden;
+  border-radius: calc(var(--u) * 10);
+}
+
+@media (min-resolution: 1.5dppx) { .reels { --sharpness: 2; } }
+@media (min-resolution: 2.5dppx) { .reels { --sharpness: 3; } }
 
 .reel {
-  width: 100px;
-  height: 300px;
+  position: relative;
+  flex: 1;
   overflow: hidden;
-  border: 2px solid gold;
-  border-radius: 5px;
-  background-color: white;
+  background: #fff7e4;
+  perspective: calc(var(--u) * 900);
 }
 
-.reel-container {
-  transition: transform 0.1s linear;
-}
-
-.symbol {
+.drum {
+  position: absolute;
+  top: calc(50% - var(--cell) / 2);
   width: 100%;
-  height: 100px;
+  height: var(--cell);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.face {
+  position: absolute;
+  inset: calc(var(--cell) * (1 - var(--sharpness)) / 2 - 0.5px * var(--sharpness)) calc(50% * (1 - var(--sharpness)));
+  display: grid;
+  place-items: center;
+  background: #fff7e4;
+  backface-visibility: hidden;
+}
+
+.face .symbol {
+  width: calc(var(--u) * 80 * var(--sharpness));
+  height: calc(var(--u) * 80 * var(--sharpness));
+}
+
+.face.won .symbol { animation: pop 0.55s ease-in-out infinite alternate; }
+
+@keyframes pop {
+  from { transform: scale(0.94) rotate(-4deg); }
+  to { transform: scale(1.14) rotate(4deg); }
+}
+
+/* Streaks that fade in with speed */
+.blur {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 8%, rgb(255 247 228 / 0.75) 14%, transparent 24%, rgb(255 247 228 / 0.55) 38%, transparent 46%, rgb(255 247 228 / 0.7) 60%, transparent 70%, rgb(255 247 228 / 0.6) 82%, transparent 92%);
+}
+
+/* Shading that makes the drum read as round */
+.curve {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(60 20 24 / 0.66), rgb(120 60 40 / 0.2) 17%, transparent 35%, transparent 65%, rgb(120 60 40 / 0.24) 83%, rgb(60 20 24 / 0.74));
+}
+
+.payline {
+  position: absolute;
+  top: calc(50% - var(--cell) / 2);
+  right: 0;
+  left: 0;
+  height: var(--cell);
+}
+
+/* Pointers on both sides of the centre line */
+.payline::before,
+.payline::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - var(--u) * 11);
+  width: calc(var(--u) * 13);
+  height: calc(var(--u) * 22);
+  background: var(--action);
+}
+
+.payline::before { left: 0; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.payline::after { right: 0; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+
+.machine[data-phase='won'] .payline {
+  border-block: calc(var(--u) * 4) solid var(--action);
+  box-shadow: 0 0 0 calc(var(--u) * 100) rgb(45 18 28 / 0.5);
+  animation: flash 0.55s steps(1) infinite alternate;
+}
+
+@keyframes flash { 50% { border-color: var(--bulb); } }
+
+.glass {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(116deg, rgb(255 255 255 / 0.34) 0 13%, transparent 13.3% 17%, rgb(255 255 255 / 0.2) 17.3% 22%, transparent 22.3%);
+  pointer-events: none;
+}
+
+/* Number wheels */
+.counters {
+  position: absolute;
+  top: calc(var(--u) * 497);
+  left: calc(var(--u) * 40);
   display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 48px;
+  justify-content: space-between;
+  width: calc(var(--u) * 340);
 }
 
-.controls {
-  margin-bottom: 20px;
+.counter-label {
+  display: block;
+  padding-left: calc(var(--u) * 3);
+  font-size: calc(var(--u) * 17);
+  font-weight: 700;
+  line-height: calc(var(--u) * 20);
 }
 
-.controls input {
-  width: 60px;
-  margin-right: 10px;
-  padding: 5px;
-  font-size: 16px;
+.wheels {
+  display: flex;
+  gap: calc(var(--u) * 1.5);
+  padding: calc(var(--u) * 3);
+  border-radius: calc(var(--u) * 6);
+  background: #1b1418;
 }
 
-.controls button {
-  padding: 10px 20px;
-  font-size: 18px;
-  background-color: #4CAF50;
-  color: white;
-  border: none;
-  border-radius: 5px;
+.wheels i {
+  width: calc(var(--u) * 20);
+  border-radius: calc(var(--u) * 3);
+  background: linear-gradient(#17110f, #4a4243 45%, #3a3233 55%, #17110f);
+  color: #8a7f7c;
+  font-size: calc(var(--u) * 25);
+  font-style: normal;
+  font-weight: 700;
+  line-height: calc(var(--u) * 30);
+  text-align: center;
+}
+
+.wheels i.lit { color: #fff7e4; }
+
+/* Control deck */
+.deck {
+  position: absolute;
+  top: calc(var(--u) * 591);
+  left: calc(var(--u) * 14);
+  display: flex;
+  gap: calc(var(--u) * 7);
+  width: calc(var(--u) * 392);
+  height: calc(var(--u) * 52);
+}
+
+.deck button {
+  border: 0;
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: transform 0.08s, box-shadow 0.08s;
 }
 
-.controls button:hover {
-  background-color: #45a049;
+.deck button:focus-visible,
+.bet:focus-within {
+  outline: calc(var(--u) * 3) solid var(--ink);
+  outline-offset: calc(var(--u) * 2);
 }
 
-.controls button:disabled {
-  background-color: #cccccc;
-  cursor: not-allowed;
+.key {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--u) * 54);
+  height: calc(var(--u) * 47);
+  padding: 0;
+  border-radius: calc(var(--u) * 12);
+  background: var(--enamel);
+  box-shadow: 0 calc(var(--u) * 5) 0 var(--enamel-deep), inset 0 calc(var(--u) * 3) 0 var(--enamel-light);
 }
 
-.balance, .result {
-  margin-top: 10px;
-  font-weight: bold;
+/* Reaches past the painted edge so the keys are easy to hit on a phone */
+.key::after {
+  content: '';
+  position: absolute;
+  inset: -8px -3px;
 }
 
-.result {
-  font-size: 24px;
-  color: #FFD700;
+.key svg {
+  width: calc(var(--u) * 28);
+  fill: none;
+  stroke: var(--on-enamel);
+  stroke-linecap: round;
+  stroke-width: 4;
+}
+
+.bet {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  padding: 0 calc(var(--u) * 10);
+  border-radius: calc(var(--u) * 10);
+  background: #fff;
+  box-shadow: inset 0 calc(var(--u) * 4) 0 var(--panel-shade);
+  color: var(--ink);
+  font-size: calc(var(--u) * 19);
+  font-weight: 700;
+  cursor: text;
+}
+
+.bet input {
+  width: 100%;
+  min-width: 0;
+  padding: calc(var(--u) * 4) 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  /* 16px keeps iOS from zooming the page when the field is tapped */
+  font-size: max(16px, calc(var(--u) * 30));
+  text-align: right;
+}
+
+.bet span { padding-top: calc(var(--u) * 4); }
+.bet input:focus { outline: 0; }
+.bet input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
+
+.spin {
+  flex: none;
+  width: calc(var(--u) * 144);
+  height: calc(var(--u) * 47);
+  padding: 0;
+  border-radius: calc(var(--u) * 24);
+  background: linear-gradient(var(--action-light) 0 12%, var(--action) 12.500%);
+  box-shadow: 0 calc(var(--u) * 6) 0 var(--action-dark);
+  color: var(--on-action);
+  font: 400 calc(var(--u) * 38) / 1 Yellowtail, 'Brush Script MT', cursive;
+}
+
+.deck button:hover:not(:disabled) { transform: translateY(calc(var(--u) * -1)); }
+
+.deck button:active:not(:disabled),
+.machine[data-phase='spinning'] .spin {
+  transform: translateY(calc(var(--u) * 4));
+  box-shadow: 0 calc(var(--u) * 2) 0 var(--action-dark);
+}
+
+.deck .key:active:not(:disabled) { box-shadow: 0 calc(var(--u) * 1) 0 var(--enamel-deep), inset 0 calc(var(--u) * 3) 0 var(--enamel-light); }
+
+.deck button:disabled { cursor: not-allowed; }
+.key:disabled svg { opacity: 0.45; }
+
+/* Pay table */
+.paytable {
+  position: absolute;
+  top: calc(var(--u) * 674);
+  left: calc(var(--u) * 42);
+  display: grid;
+  grid-template-columns: 1.15fr repeat(6, 1fr);
+  align-items: center;
+  width: calc(var(--u) * 336);
+  height: calc(var(--u) * 60);
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
+  font-size: calc(var(--u) * 18);
+  font-weight: 700;
+  line-height: 1;
+  list-style: none;
+  text-align: center;
+}
+
+.paytable li {
+  display: grid;
+  gap: calc(var(--u) * 2);
+  justify-items: center;
+  padding: calc(var(--u) * 3) 0;
+  border-radius: calc(var(--u) * 8);
+}
+
+.paytable .symbol {
+  width: calc(var(--u) * 31);
+  height: calc(var(--u) * 31);
+}
+
+.paytable .hit {
+  background: var(--action);
+  color: var(--on-action);
+  animation: hit 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes hit { to { transform: translateY(calc(var(--u) * -4)) scale(1.1); } }
+
+/* Lever: the rod turns on a pivot 410 units down; seen from the front it shortens, then points down */
+.lever {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--u) * 196);
+  left: calc(var(--u) * 408);
+  width: calc(var(--u) * 60);
+  height: calc(var(--u) * 390);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.lever.dragging { cursor: grabbing; }
+.lever:disabled { cursor: default; }
+
+.rod {
+  position: absolute;
+  top: calc(var(--u) * 24);
+  left: calc(var(--u) * 24);
+  width: calc(var(--u) * 12);
+  height: calc(var(--u) * 190);
+  background: linear-gradient(90deg, #8b9ba2, #fdfefe 32%, #a9b8be 60%, #5d6d75);
+  transform: scaleY(calc(1 - var(--pull) * 1.78));
+  transform-origin: bottom;
+  transition: transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.ball {
+  position: absolute;
+  top: calc(var(--u) * 2);
+  left: calc(var(--u) * 6);
+  width: calc(var(--u) * 48);
+  height: calc(var(--u) * 48);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, #fff 0 9%, transparent 10%),
+    radial-gradient(circle at 40% 38%, var(--action-light) 0 24%, var(--action) 25% 58%, var(--action-dark) 59%);
+  transform: translateY(calc(var(--pull) * var(--u) * 338)) scale(calc(1 + var(--pull) * 0.12));
+  transition: transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.lever:hover:not(:disabled) .ball { filter: brightness(1.08); }
+.lever:focus-visible { outline: 0; }
+.lever:focus-visible .ball { outline: calc(var(--u) * 3) solid var(--on-enamel); outline-offset: calc(var(--u) * 3); }
+.lever.dragging .rod,
+.lever.dragging .ball { transition: none; }
+
+.coins {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
 }
