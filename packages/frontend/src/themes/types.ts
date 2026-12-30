@@ -34,6 +34,11 @@ export interface ThemeColors {
   backdrop: string;
 }
 
+export interface SceneProps {
+  /** True during free spins and hold and spin. Wrap what should light up in <BonusLight on={bonus}>. */
+  bonus?: boolean;
+}
+
 export interface Theme {
   id: string;
   /** Lettered on the sign. */
@@ -42,5 +47,5 @@ export interface Theme {
   signSize: number;
   colors: ThemeColors;
   /** Full-bleed SVG behind the machine. Draw it on a 1600 x 1000 grid with the ground at the bottom. */
-  Scene: ComponentType;
+  Scene: ComponentType<SceneProps>;
 }

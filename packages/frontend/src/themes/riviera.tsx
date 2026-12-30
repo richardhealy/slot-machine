@@ -1,5 +1,5 @@
-import { Backdrop, Halo } from './scenery';
-import type { Theme } from './types';
+import { Backdrop, BonusLight, Halo } from './scenery';
+import type { SceneProps, Theme } from './types';
 
 const wall = ['#f28a66', '#ffd98a', '#fff4df', '#f4b45c', '#e9685a', '#ffe9c4', '#f7a98c'];
 
@@ -66,7 +66,27 @@ const leaves: [number, number, number, number][] = [
   [1330, 10, 200, 1.2], [1600, 130, 150, 1.4], [1600, 180, 190, 1.2], [1470, 60, 84, 1.25], [1250, 4, 160, 1],
 ];
 
-const Scene = () => (
+// x, y, radius, colour, delay in seconds
+const fireworks: [number, number, number, string, number][] = [
+  [250, 190, 150, '#ff7a5c', 0], [560, 110, 110, '#ffd84a', 0.8], [1090, 150, 130, '#7fe3ff', 0.4], [1380, 240, 160, '#ff9ad0', 1.3], [90, 330, 90, '#ffd84a', 1.7], [1270, 90, 90, '#b8f27a', 2],
+];
+
+const Firework = ({ burst: [x, y, r, color, delay] }: { burst: [number, number, number, string, number] }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <g className="firework" style={{ animationDelay: `${delay}s` }} stroke={color} strokeLinecap="round">
+      {Array.from({ length: 16 }, (_, i) => (
+        <g key={i} transform={`rotate(${i * 22.5})`}><path d={`M0 ${-r * 0.45}V${-r * (i % 2 ? 0.72 : 0.9)}`} strokeWidth="5" /><path d={`M0 ${-r * (i % 2 ? 0.82 : 1)}V${-r * (i % 2 ? 0.82 : 1)}`} strokeWidth="10" /></g>
+      ))}
+    </g>
+  </g>
+);
+
+// Paper lanterns strung over the beach: x, y, colour
+const lanterns: [number, number, string][] = [
+  [80, 562, '#ffb347'], [190, 604, '#ff7a5c'], [310, 628, '#ffe27a'], [430, 632, '#ff9ad0'], [1170, 632, '#ffe27a'], [1290, 628, '#ff7a5c'], [1410, 604, '#ffb347'], [1520, 562, '#ff9ad0'],
+];
+
+const Scene = ({ bonus }: SceneProps) => (
   <Backdrop>
     <rect width="1600" height="1000" fill="#1a6fcb" />
     <Halo x={800} y={520} rings={[[900, '#2a82d8'], [740, '#4297e2'], [600, '#63adea'], [465, '#92c8f1'], [345, '#fff3c9']]} />
@@ -104,6 +124,28 @@ const Scene = () => (
     {lemons.map(([x, y, r]) => (
       <svg key={x} x={x - 74} y={y - 74} width="148" height="148" viewBox="0 0 100 100" overflow="visible"><g transform={`rotate(${r} 50 50)`}><use href="#sym-lemon" /></g></svg>
     ))}
+    {/* Bonus rounds: the evening festival */}
+    <BonusLight on={bonus}>
+      <rect width="1600" height="1000" fill="#0b1550" opacity=".72" />
+      <path d="M690 640H910L980 700H620ZM600 716H1000L1040 760H560ZM540 776H1060L1100 812H500Z" fill="#ffe9b0" opacity=".3" />
+      <g fill="#ffe08a">
+        {houses.flatMap(([x, y, w, h], i) => {
+          const cols = w > 72 ? 3 : 2;
+          const gap = w / (cols + 0.35);
+          return Array.from({ length: cols * Math.floor(h / 40) }, (_, n) => (i + n) % 3 > 0 && (
+            <rect key={`${i}-${n}`} x={x + gap * 0.32 + (n % cols) * gap} y={y + 14 + Math.floor(n / cols) * 36} width="11" height="18" />
+          ));
+        })}
+        <path d="M122 322H136V350H122Z" />
+      </g>
+      {fireworks.map((burst) => <Firework key={burst[0]} burst={burst} />)}
+      <path d="M-10 520Q230 640 500 610M1100 610Q1370 640 1610 520" fill="none" stroke="#2a1a3a" strokeWidth="4" />
+      {lanterns.map(([x, y, color]) => (
+        <g key={x} transform={`translate(${x} ${y})`}>
+          <circle cy="22" r="62" fill={color} opacity=".2" /><ellipse cy="22" rx="25" ry="29" fill={color} /><path d="M-12 -4Q-22 22 -12 48M0 -7V51M12 -4Q22 22 12 48" fill="none" stroke="#fff6d8" strokeWidth="2.500" opacity=".7" /><path d="M-9 -10H9V-4H-9ZM-9 48H9V54H-9Z" fill="#6b2a3a" />
+        </g>
+      ))}
+    </BonusLight>
   </Backdrop>
 );
 

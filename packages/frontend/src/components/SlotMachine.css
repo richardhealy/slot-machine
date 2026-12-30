@@ -1,12 +1,13 @@
 /*
- * Every measurement here is in grid units (--u) of the 478 x 800 drawing in Cabinet.tsx,
- * so the controls stay on top of the artwork at any size.
+ * Every measurement here is in grid units (--u) of the drawing in Cabinet.tsx, so the controls
+ * stay on top of the artwork at any size. The drawing is 478 x 800 for three reels. App.tsx sets
+ * --reel, --gap, --window, --extra and --shift from game/layout.ts to fit other games.
  */
 
 .machine {
   position: relative;
   flex: none;
-  width: calc(var(--u) * 478);
+  width: calc(var(--u) * (478 + var(--extra)));
   height: calc(var(--u) * 800);
   color: var(--on-enamel);
   -webkit-tap-highlight-color: transparent;
@@ -23,7 +24,7 @@
   position: absolute;
   left: calc(var(--u) * -22);
   bottom: calc(var(--u) * -10);
-  width: calc(var(--u) * 480);
+  width: calc(var(--u) * (480 + var(--extra)));
   height: calc(var(--u) * 34);
   border-radius: 50%;
   background: var(--ground-shadow);
@@ -38,7 +39,6 @@
 }
 
 .star {
-  transform-origin: 378px 32px;
   animation: turn 26s linear infinite;
 }
 
@@ -50,13 +50,13 @@
 /* Message above the reels */
 .status {
   position: absolute;
-  top: calc(var(--u) * 144);
+  top: calc(var(--u) * (144 + var(--shift)));
   left: calc(var(--u) * 60);
-  width: calc(var(--u) * 300);
+  width: calc(var(--u) * var(--window));
   margin: 0;
   color: #fff7e4;
   text-align: center;
-  font-size: calc(var(--u) * 19);
+  font-size: max(13px, calc(var(--u) * 19));
   font-weight: 700;
   line-height: calc(var(--u) * 22);
   white-space: nowrap;
@@ -72,11 +72,11 @@
   --cell: calc(var(--u) * 92);
   --radius: calc(var(--u) * 231.26); /* (cell / 2) / tan(180deg / 16 faces) */
   position: absolute;
-  top: calc(var(--u) * 191);
+  top: calc(var(--u) * (191 + var(--shift)));
   left: calc(var(--u) * 60);
   display: flex;
-  gap: calc(var(--u) * 6);
-  width: calc(var(--u) * 300);
+  gap: calc(var(--u) * var(--gap));
+  width: calc(var(--u) * var(--window));
   height: calc(var(--u) * 276);
   overflow: hidden;
   border-radius: calc(var(--u) * 10);
@@ -112,8 +112,8 @@
 }
 
 .face .symbol {
-  width: calc(var(--u) * 80 * var(--sharpness));
-  height: calc(var(--u) * 80 * var(--sharpness));
+  width: calc(var(--u) * min(80, var(--reel) - 5) * var(--sharpness));
+  height: calc(var(--u) * min(80, var(--reel) - 5) * var(--sharpness));
 }
 
 .face.won .symbol { animation: pop 0.55s ease-in-out infinite alternate; }
@@ -160,13 +160,159 @@
 .payline::before { left: 0; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .payline::after { right: 0; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
 
-.machine[data-phase='won'] .payline {
-  border-block: calc(var(--u) * 4) solid var(--action);
-  box-shadow: 0 0 0 calc(var(--u) * 100) rgb(45 18 28 / 0.5);
-  animation: flash 0.55s steps(1) infinite alternate;
+/* Winning lines */
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
-@keyframes flash { 50% { border-color: var(--bulb); } }
+.line {
+  fill: none;
+  stroke-linejoin: round;
+  animation: line 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes line { from { opacity: 0.55; } }
+
+.line-tag {
+  position: absolute;
+  bottom: calc(var(--u) * 5);
+  left: 50%;
+  padding: calc(var(--u) * 3) calc(var(--u) * 12) calc(var(--u) * 4);
+  border-radius: calc(var(--u) * 14);
+  background: #1b1418;
+  color: #fff7e4;
+  font-size: max(12px, calc(var(--u) * 17));
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* Big lettering across the reels: bonus rounds, jackpots, totals */
+.banner {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: calc(var(--u) * 2);
+  padding: 0 calc(var(--u) * 14) calc(var(--u) * 14);
+  background: var(--ring-dark);
+  color: #fff7e4;
+  text-align: center;
+  animation: banner 0.35s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+.banner strong {
+  color: var(--bulb);
+  font: 400 calc(var(--u) * 72) / 1.1 Yellowtail, 'Brush Script MT', cursive;
+}
+
+.banner span {
+  font-size: max(13px, calc(var(--u) * 21));
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+@keyframes banner { from { transform: scale(0.7); opacity: 0; } }
+
+/* Hold and spin */
+.hold-board {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: calc(var(--u) * var(--gap));
+  background: #1b1418;
+}
+
+.hold-reel {
+  display: grid;
+  flex: 1;
+  grid-template-rows: repeat(auto-fit, calc(var(--u) * 88));
+  align-content: space-between;
+}
+
+.hold-place {
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  border-radius: calc(var(--u) * 9);
+  background: var(--ring-dark);
+}
+
+.hold-place .symbol {
+  width: calc(var(--u) * 74);
+  height: calc(var(--u) * 74);
+  animation: caught 0.32s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.hold-place.held { background: var(--ring); }
+.hold-place.counted { background: var(--bulb); }
+.hold-place.counted .symbol { animation: counted 0.32s ease-out; }
+
+/* Coins and blanks rushing past an empty place */
+.hold-place.spinning {
+  background: repeating-linear-gradient(var(--ring-dark) 0 calc(var(--u) * 22), var(--bulb-off) calc(var(--u) * 34) calc(var(--u) * 40), var(--ring-dark) calc(var(--u) * 52) calc(var(--u) * 88));
+  animation: rush 0.2s linear infinite;
+}
+
+@keyframes caught { from { transform: scale(1.7); opacity: 0; } }
+@keyframes counted { 40% { transform: scale(1.22); } }
+@keyframes rush { to { background-position-y: calc(var(--u) * 88); } }
+
+/* Free spin multiplier, hung on the corner of the reels */
+.multiplier {
+  position: absolute;
+  top: calc(var(--u) * (163 + var(--shift)));
+  left: calc(var(--u) * (24 + var(--window)));
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 66);
+  height: calc(var(--u) * 66);
+  border: calc(var(--u) * 4) solid var(--panel);
+  border-radius: 50%;
+  background: var(--action);
+  box-shadow: 0 calc(var(--u) * 4) 0 var(--action-dark);
+  color: var(--on-action);
+  font-size: calc(var(--u) * 36);
+  font-weight: 700;
+  line-height: 1;
+  transform: rotate(8deg);
+  animation: caught 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+/* Jackpots above the reels */
+.jackpots {
+  position: absolute;
+  top: calc(var(--u) * 150);
+  left: calc(var(--u) * 36);
+  display: grid;
+  grid-template-columns: 1.3fr 1.1fr 1fr 0.95fr;
+  width: calc(var(--u) * (348 + var(--extra)));
+  height: calc(var(--u) * 42);
+  margin: 0;
+}
+
+.jackpot {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border-left: 1px solid rgb(255 255 255 / 0.16);
+  line-height: 1.08;
+  white-space: nowrap;
+}
+
+.jackpot:first-child { border: 0; }
+.jackpot dt { font-size: max(10px, calc(var(--u) * 14)); font-weight: 700; }
+.jackpot dd { margin: 0; color: #fff7e4; font-size: max(12px, calc(var(--u) * 21)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.jackpot.grand dt { color: #ff8f86; }
+.jackpot.major dt { color: #d7a6f5; }
+.jackpot.minor dt { color: #8cc4ff; }
+.jackpot.mini dt { color: #86dba9; }
 
 .glass {
   position: absolute;
@@ -178,31 +324,31 @@
 /* Number wheels */
 .counters {
   position: absolute;
-  top: calc(var(--u) * 497);
-  left: calc(var(--u) * 40);
+  top: calc(var(--u) * (497 + var(--shift)));
+  left: calc(var(--u) * 38);
   display: flex;
   justify-content: space-between;
-  width: calc(var(--u) * 340);
+  width: calc(var(--u) * (344 + var(--extra)));
 }
 
 .counter-label {
   display: block;
   padding-left: calc(var(--u) * 3);
-  font-size: calc(var(--u) * 17);
+  font-size: max(12px, calc(var(--u) * 17));
   font-weight: 700;
   line-height: calc(var(--u) * 20);
 }
 
 .wheels {
   display: flex;
-  gap: calc(var(--u) * 1.5);
+  gap: calc(var(--u) * 1);
   padding: calc(var(--u) * 3);
   border-radius: calc(var(--u) * 6);
   background: #1b1418;
 }
 
 .wheels i {
-  width: calc(var(--u) * 20);
+  width: calc(var(--u) * (17.5 + var(--extra) / 30));
   border-radius: calc(var(--u) * 3);
   background: linear-gradient(#17110f, #4a4243 45%, #3a3233 55%, #17110f);
   color: #8a7f7c;
@@ -215,14 +361,22 @@
 
 .wheels i.lit { color: #fff7e4; }
 
+/* Cents sit on smaller, light wheels, like the last digits of an old odometer */
+.wheels i.cents {
+  width: calc(var(--u) * 14);
+  background: linear-gradient(#b9a78f, #fff7e4 45%, #efe0c4 55%, #b9a78f);
+  color: #3a2a22;
+  font-size: calc(var(--u) * 19);
+}
+
 /* Control deck */
 .deck {
   position: absolute;
-  top: calc(var(--u) * 591);
+  top: calc(var(--u) * (591 + var(--shift)));
   left: calc(var(--u) * 14);
   display: flex;
   gap: calc(var(--u) * 7);
-  width: calc(var(--u) * 392);
+  width: calc(var(--u) * (392 + var(--extra)));
   height: calc(var(--u) * 52);
 }
 
@@ -232,8 +386,7 @@
   transition: transform 0.08s, box-shadow 0.08s;
 }
 
-.deck button:focus-visible,
-.bet:focus-within {
+.deck button:focus-visible {
   outline: calc(var(--u) * 3) solid var(--ink);
   outline-offset: calc(var(--u) * 2);
 }
@@ -271,37 +424,23 @@
   flex: 1;
   align-items: center;
   min-width: 0;
+  justify-content: space-between;
   height: 100%;
-  padding: 0 calc(var(--u) * 10);
+  margin: 0;
+  padding: calc(var(--u) * 4) calc(var(--u) * 14) 0;
   border-radius: calc(var(--u) * 10);
   background: #fff;
   box-shadow: inset 0 calc(var(--u) * 4) 0 var(--panel-shade);
   color: var(--ink);
-  font-size: calc(var(--u) * 19);
+  font-size: max(13px, calc(var(--u) * 19));
   font-weight: 700;
-  cursor: text;
 }
 
-.bet input {
-  width: 100%;
-  min-width: 0;
-  padding: calc(var(--u) * 4) 0 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  /* 16px keeps iOS from zooming the page when the field is tapped */
-  font-size: max(16px, calc(var(--u) * 30));
-  text-align: right;
-}
-
-.bet span { padding-top: calc(var(--u) * 4); }
-.bet input:focus { outline: 0; }
-.bet input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
+.bet output { font-size: calc(var(--u) * 30); }
 
 .spin {
   flex: none;
-  width: calc(var(--u) * 144);
+  width: calc(var(--u) * (144 + var(--extra) / 3));
   height: calc(var(--u) * 47);
   padding: 0;
   border-radius: calc(var(--u) * 24);
@@ -314,7 +453,7 @@
 .deck button:hover:not(:disabled) { transform: translateY(calc(var(--u) * -1)); }
 
 .deck button:active:not(:disabled),
-.machine[data-phase='spinning'] .spin {
+.machine[data-phase='spinning']:not([data-bonus]) .spin {
   transform: translateY(calc(var(--u) * 4));
   box-shadow: 0 calc(var(--u) * 2) 0 var(--action-dark);
 }
@@ -330,7 +469,8 @@
   top: calc(var(--u) * 674);
   left: calc(var(--u) * 42);
   display: grid;
-  grid-template-columns: 1.15fr repeat(6, 1fr);
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   align-items: center;
   width: calc(var(--u) * 336);
   height: calc(var(--u) * 60);
@@ -369,8 +509,8 @@
 .lever {
   position: absolute;
   z-index: 1;
-  top: calc(var(--u) * 196);
-  left: calc(var(--u) * 408);
+  top: calc(var(--u) * (196 + var(--shift)));
+  left: calc(var(--u) * (408 + var(--extra)));
   width: calc(var(--u) * 60);
   height: calc(var(--u) * 390);
   padding: 0;

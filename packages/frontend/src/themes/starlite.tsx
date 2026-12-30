@@ -1,5 +1,5 @@
-import { Backdrop, Bulbs, Halo, Palm, Stars } from './scenery';
-import type { Theme } from './types';
+import { Backdrop, BonusLight, Bulbs, Halo, Palm, Stars } from './scenery';
+import type { SceneProps, Theme } from './types';
 
 const Saguaro = ({ x, y, s, fill, light }: { x: number; y: number; s: number; fill: string; light: string }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`} fill="none" strokeLinecap="round">
@@ -71,7 +71,9 @@ const Convertible = () => (
   </g>
 );
 
-const Scene = () => (
+const nightStars = Array.from({ length: 60 }, (_, i) => [(i * 467 + 31) % 1600, (i * 211 + 17) % 540, 1.6 + (i % 4) * 0.8]);
+
+const Scene = ({ bonus }: SceneProps) => (
   <Backdrop>
     <rect width="1600" height="1000" fill="#4a1238" />
     <Halo x={800} y={600} rings={[[960, '#6f1b40'], [810, '#9a2742'], [665, '#c73c3d'], [535, '#e65d3c'], [420, '#f58545'], [318, '#ffce73']]} />
@@ -92,6 +94,23 @@ const Scene = () => (
     <Convertible />
     <path d="M0 958C60 912 110 930 142 952C180 906 262 914 300 966C330 948 366 960 380 1000H0ZM1600 948C1550 916 1500 930 1480 956C1440 930 1396 950 1380 1000H1600Z" fill="#260b24" />
     <path d="M56 968L30 900M56 968L52 884M56 968L78 896M56 968L100 916" stroke="#1d5a55" strokeWidth="9" strokeLinecap="round" />
+    {/* Bonus rounds: night falls, and everything with a plug switches on */}
+    <BonusLight on={bonus}>
+      <rect width="1600" height="1000" fill="#0c0930" opacity=".76" />
+      <g fill="#fff4cf">{nightStars.map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}</g>
+      <path d="M1232 94A58 58 0 1 1 1160 168A46 46 0 0 0 1232 94Z" fill="#fff4cf" />
+      <linearGradient id="starlite-beam" gradientUnits="userSpaceOnUse" x1="1128" x2="620"><stop offset="0" stopColor="#fff2b8" stopOpacity=".7" /><stop offset="1" stopColor="#fff2b8" stopOpacity="0" /></linearGradient>
+      <path d="M1128 868L620 794V1000L1128 884Z" fill="url(#starlite-beam)" />
+      <circle cx="1126" cy="875" r="13" fill="#fffbe6" />
+      <g transform="translate(1090 616)">
+        {[0, 1, 3].map((i) => (
+          <g key={i} transform={`translate(${62 + i * 118} 74)`}><path d="M38 52H102L128 122H12Z" fill="#ffd873" opacity=".32" /><rect x="44" y="4" width="52" height="46" fill="#ffe9a0" /><path d="M70 4V50" stroke="#a5532f" strokeWidth="3" /></g>
+        ))}
+        <path d="M4 26L536 -13" stroke="#3df0d6" strokeWidth="13" strokeLinecap="round" opacity=".3" /><path d="M4 26L536 -13" stroke="#c9fff4" strokeWidth="5" strokeLinecap="round" />
+      </g>
+      <circle cx="330" cy="500" r="330" fill="#ff8a4a" opacity=".12" /><circle cx="330" cy="500" r="240" fill="#ffb35c" opacity=".12" />
+      <Pylon />
+    </BonusLight>
   </Backdrop>
 );
 

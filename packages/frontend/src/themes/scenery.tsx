@@ -9,6 +9,10 @@ export const Backdrop = ({ children }: { children: ReactNode }) => (
   </svg>
 );
 
+/** Scenery that fades in for bonus rounds. Postcards leave `on` out, and skip it. */
+export const BonusLight = ({ on, children }: { on?: boolean; children: ReactNode }) =>
+  on === undefined ? null : <g className={on ? 'bonus-light on' : 'bonus-light'}>{children}</g>;
+
 /** Flat rings of sky around a sun or moon, largest first. */
 export const Halo = ({ x, y, rings }: { x: number; y: number; rings: [radius: number, color: string][] }) => (
   <g>{rings.map(([r, fill]) => <circle key={r} cx={x} cy={y} r={r} fill={fill} />)}</g>

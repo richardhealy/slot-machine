@@ -42,6 +42,8 @@ export const Lever = ({ spinning, disabled, onPull }: { spinning: boolean; disab
     setDragging(false);
     if (dragged.current && pull > TRIGGER) onPull();
     setPull(0);
+    // A drag can end in a click too. Forget the drag only after that click has been ignored.
+    setTimeout(() => (dragged.current = false));
   };
 
   return (
@@ -55,11 +57,7 @@ export const Lever = ({ spinning, disabled, onPull }: { spinning: boolean; disab
       onPointerMove={move}
       onPointerUp={release}
       onPointerCancel={release}
-      onClick={() => {
-        // A drag ends in a click too; that one has already been handled.
-        if (!dragged.current) onPull();
-        else setTimeout(() => (dragged.current = false));
-      }}
+      onClick={() => !dragged.current && onPull()}
     >
       <span className="rod" />
       <span className="ball" />

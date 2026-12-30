@@ -3,9 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "pnpm -r run dev",
+    "dev": "pnpm --filter engine run build && pnpm -r --parallel run dev",
     "build": "pnpm -r run build",
-    "start": "pnpm --filter backend start"
+    "start": "pnpm --filter backend start",
+    "test": "pnpm -r run test",
+    "simulate": "pnpm --filter engine run simulate"
   },
   "devDependencies": {
     "typescript": "^4.9.5"

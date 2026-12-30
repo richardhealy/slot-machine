@@ -1,4 +1,4 @@
-/* Page layout, scenery and postcards. The machine itself is in components/SlotMachine.css. */
+/* Page layout, scenery, postcards, menu and the pays and odds page. The machine itself is in components/SlotMachine.css. */
 
 *,
 *::before,
@@ -24,9 +24,12 @@ body {
 }
 
 .stage {
-  /* One grid unit of the 478 x 800 machine. Everything on the machine is sized from it. */
-  --u: clamp(0.78px, min((100vw - 24px) / 478, 100vh / 850), 1.35px);
-  --u: clamp(0.78px, min((100vw - 24px) / 478, 100dvh / 850), 1.35px);
+  /* One grid unit of the machine, which is 478 or more of them wide and 800 high. Everything on it is sized from this. */
+  --units: calc(478 + var(--extra));
+  /* --sides is the room kept free for the postcards, the menu and the trick card. */
+  --sides: 660px;
+  --u: clamp(0.78px, min((100vw - var(--sides)) / var(--units), 100vh / 850), 1.35px);
+  --u: clamp(0.78px, min((100vw - var(--sides)) / var(--units), 100dvh / 850), 1.35px);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -64,6 +67,18 @@ body {
 @keyframes smoke { to { transform: translate(10px, -8px); } }
 @keyframes chase { 50% { stroke-dashoffset: 1; } }
 
+/* Bonus rounds change the scenery. Each scene draws its own <BonusLight>. */
+.bonus-light { opacity: 0; visibility: hidden; transition: opacity 1.2s, visibility 0s 1.2s; }
+.bonus-light.on { opacity: 1; visibility: visible; transition: opacity 1.2s; }
+.bonus-light:not(.on) * { animation-play-state: paused; }
+.firework { transform-box: fill-box; transform-origin: center; animation: firework 2.4s ease-out infinite; }
+.shooting { animation: shooting 3.4s ease-in infinite; }
+.sway { animation: sway 4s ease-in-out infinite alternate; }
+
+@keyframes firework { from { transform: scale(0.05); opacity: 1; } 55% { opacity: 1; } 80%, to { transform: scale(1); opacity: 0; } }
+@keyframes shooting { from { transform: translate(260px, -150px); opacity: 0; } 12% { opacity: 1; } 34%, to { transform: translate(-460px, 265px); opacity: 0; } }
+@keyframes sway { from { transform: translate(-30px, 12px) scaleY(0.94); } to { transform: translate(30px, -12px) scaleY(1.08); } }
+
 /* Postcards */
 .postcards {
   position: absolute;
@@ -100,23 +115,204 @@ body {
 
 .postcard * { animation: none !important; }
 
-/* Not enough room beside the machine: postcards go underneath it */
+/* Menu */
+.menu {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 184px;
+}
+
+.menu button,
+.rules header button {
+  min-height: 40px;
+  padding: 0 14px 2px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--panel);
+  box-shadow: 0 4px 0 var(--panel-shade), 0 6px 0 rgb(0 0 0 / 0.25);
+  color: var(--ink);
+  font: 700 19px/1 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.menu > button { display: flex; align-items: center; justify-content: space-between; }
+.menu b { min-width: 34px; padding: 3px 6px 4px; border-radius: 6px; background: var(--panel-shade); text-align: center; }
+.menu [aria-checked='true'] b,
+.menu [aria-pressed='true'] { background: var(--action); color: var(--on-action); }
+.menu [aria-pressed='true'] { box-shadow: inset 0 3px 0 var(--action-dark), 0 6px 0 rgb(0 0 0 / 0.25); }
+.menu button:disabled { cursor: not-allowed; }
+.menu button:focus-visible,
+.rules button:focus-visible { outline: 3px solid var(--bulb); outline-offset: 3px; }
+
+.menu-games { display: flex; }
+.menu-games button { flex: 1; padding-inline: 4px; }
+.menu-games button:first-child { border-radius: 9px 0 0 9px; }
+.menu-games button:last-child { border-radius: 0 9px 9px 0; }
+
+/* Gives the casino tricks away */
+.trick-card {
+  position: absolute;
+  right: 24px;
+  bottom: 28px;
+  z-index: 2;
+  box-sizing: border-box;
+  width: 264px;
+  padding: 16px 18px 14px;
+  border-radius: 4px;
+  background: #fffaf0;
+  box-shadow: 0 6px 0 -1px rgb(0 0 0 / 0.28);
+  color: #2b1b22;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.28;
+  transform: rotate(1.5deg);
+}
+
+.trick-card h2 { margin: 0 0 4px; font: 400 31px/1.1 Yellowtail, 'Brush Script MT', cursive; }
+.trick-card p { min-height: 5.1em; margin: 0; }
+.trick-card dl { margin: 8px 0 0; border-top: 2px solid #2b1b22; }
+.trick-card dl div { display: flex; justify-content: space-between; padding-top: 6px; }
+.trick-card dd { margin: 0; font-variant-numeric: tabular-nums; }
+.trick-card.caught { background: #ffe27a; animation: caught-card 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); }
+
+@keyframes caught-card { from { transform: rotate(-4deg) scale(1.08); } }
+
+/* Pays and odds */
+.rules {
+  width: min(720px, 100vw - 24px);
+  max-height: min(860px, 100dvh - 24px);
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.rules::backdrop { background: rgb(12 8 20 / 0.62); }
+.rules-page { padding: 0 28px 24px; }
+
+.rules header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -28px;
+  padding: 16px 28px 12px;
+  background: var(--panel);
+}
+
+.rules header button { background: var(--action); box-shadow: 0 4px 0 var(--action-dark); color: var(--on-action); }
+.rules h2 { margin: 0; color: var(--sign-text); font: 400 46px/1 Yellowtail, 'Brush Script MT', cursive; }
+.rules h3 { margin: 26px 0 8px; font-size: 24px; line-height: 1.1; }
+.rules section:first-of-type h3 { margin-top: 6px; }
+.rules p { max-width: 62ch; margin: 8px 0 0; }
+.rules .symbol { flex: none; width: 58px; height: 58px; }
+
+.pays {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pays li { display: flex; gap: 10px; align-items: center; }
+.pays dl { margin: 0; line-height: 1.2; }
+.pays dl div { display: flex; gap: 9px; }
+.pays dt { width: 0.7em; opacity: 0.72; }
+.pays dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.specials { display: grid; gap: 12px; margin-top: 24px; }
+.specials div { display: flex; gap: 14px; align-items: center; }
+.specials p { margin: 0; }
+
+.line-maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 12px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line-maps svg { display: block; width: 100%; }
+.line-maps rect { fill: var(--panel-shade); }
+.line-maps rect.on { fill: var(--action-dark); }
+.play-money { padding-top: 14px; border-top: 2px solid var(--panel-shade); }
+
+@media (max-width: 1439px) {
+  .postcards { flex-direction: column; }
+}
+
+/* Too narrow for the trick card beside the machine */
+@media (max-width: 1240px) {
+  .stage { --sides: 440px; }
+
+  .trick-card {
+    position: relative;
+    right: 0;
+    bottom: 0;
+    width: min(420px, 100vw - 32px);
+    margin-top: 24px;
+  }
+
+  .trick-card p { min-height: 2.56em; }
+}
+
+/* Not enough room beside the machine: the menu goes above it, everything else underneath */
 @media (max-width: 1020px) {
   .stage {
-    --u: clamp(0.6px, min((100vw - 20px) / 478, (100vh - 150px) / 850), 1.35px);
+    --u: clamp(0.6px, min((100vw - 20px) / var(--units), (100vh - 210px) / 850), 1.35px);
     justify-content: flex-start;
   }
 
   .postcards {
     position: static;
+    flex-direction: row;
     margin-top: 26px;
   }
 
   .postcard { width: 112px; }
+
+  .menu {
+    position: relative;
+    top: 0;
+    right: 0;
+    flex-flow: row wrap;
+    justify-content: center;
+    width: auto;
+    max-width: 100%;
+    margin: -8px 0 16px;
+    padding: 0 10px;
+  }
+
+  .menu > button { gap: 8px; }
+  .menu-games button { padding-inline: 12px; }
 }
 
 @media (max-width: 560px) {
-  .stage { --u: calc((100vw - 16px) / 478); }
+  .stage { --u: calc((100vw - 16px) / var(--units)); }
+  .menu { gap: 9px; }
+  .menu button { min-height: 44px; padding-inline: 10px; font-size: 18px; }
+  .rules-page { padding: 0 18px 20px; }
+  .rules header { margin: 0 -18px; padding: 14px 18px 10px; }
+  .rules h2 { font-size: 38px; }
+  .pays { grid-template-columns: 1fr 1fr; }
+  .pays .symbol { width: 50px; height: 50px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

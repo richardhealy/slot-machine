@@ -155,3 +155,5 @@ thumb
 sketch
 
 # End of https://www.toptal.com/developers/gitignore/api/node,react
+# Balances and jackpots saved by the backend
+packages/backend/data/

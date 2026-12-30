@@ -1,6 +1,6 @@
 import { useId } from 'react';
-import { Backdrop, Halo, Stars } from './scenery';
-import type { Theme } from './types';
+import { Backdrop, BonusLight, Halo, Stars } from './scenery';
+import type { SceneProps, Theme } from './types';
 
 const Pine = ({ x, y, s, dark, mid }: { x: number; y: number; s: number; dark: string; mid: string }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -51,7 +51,7 @@ const Snowman = () => (
 // Snowflakes on a 1600 x 1000 tile; two tiles scroll past to loop without a seam.
 const flakes = Array.from({ length: 70 }, (_, i) => [(i * 397) % 1600, (i * 613) % 1000, 2 + ((i * 7) % 5) * 0.8]);
 
-const Scene = () => {
+const Scene = ({ bonus }: SceneProps) => {
   const id = useId();
   return (
     <Backdrop>
@@ -66,6 +66,17 @@ const Scene = () => {
       <circle cx="800" cy="560" r="300" fill="#f7ecc8" />
       <g fill="#e6d5a4"><circle cx="560" cy="470" r="26" /><circle cx="610" cy="640" r="38" /><circle cx="1010" cy="430" r="34" /><circle cx="1050" cy="610" r="20" /><circle cx="700" cy="330" r="22" /></g>
       <Stars fill="#f7ecc8" at={[[80, 70, 10], [240, 130, 6], [420, 60, 12], [600, 60, 7], [900, 50, 8], [1040, 110, 13], [1230, 70, 7], [1390, 90, 11], [1540, 50, 8], [60, 250, 6], [520, 190, 6], [1560, 210, 6]]} />
+      {/* Bonus rounds: the northern lights fill the sky */}
+      <BonusLight on={bonus}>
+        <rect width="1600" height="780" fill="#03141f" opacity=".5" />
+        <g className="sway"><path d="M-80 560C90 470 200 600 360 520C520 440 640 560 820 480C980 410 1120 560 1290 470C1440 400 1560 500 1680 440V-80H-80Z" fill={`url(#${id}a)`} /></g>
+        <g className="sway" style={{ animationDelay: '-2s', animationDuration: '5.5s' }}><path d="M-80 360C60 300 210 420 390 330C560 250 700 380 880 290C1060 210 1180 350 1350 270C1480 210 1580 300 1680 250V-120H-80Z" fill={`url(#${id}b)`} /></g>
+        <g className="sway" style={{ animationDelay: '-3s', animationDuration: '4.6s' }}><path d="M-80 250C100 180 220 300 420 220C600 150 760 270 940 190C1120 120 1260 250 1420 180C1540 130 1600 200 1680 160V-160H-80Z" fill={`url(#${id}a)`} /></g>
+        <Stars fill="#fffbe8" at={[[180, 120, 16], [360, 210, 10], [500, 90, 13], [1120, 190, 11], [1300, 130, 17], [1470, 220, 12]]} />
+        {[[420, 150, 0], [1240, 120, 1.1], [240, 330, 2.1], [1480, 300, 2.7]].map(([x, y, delay]) => (
+          <g key={x} transform={`translate(${x} ${y})`}><g className="shooting" style={{ animationDelay: `${delay}s` }}><path d="M0 0L170 -98L6 7Z" fill="#fff6d0" /><circle r="7" fill="#fff" /></g></g>
+        ))}
+      </BonusLight>
       <path d="M-40 760L170 470L250 560L330 498L560 770ZM1040 770L1220 540L1300 600L1420 450L1660 760Z" fill="#c4dde0" />
       <path d="M170 470L250 560L330 498L560 770H300L250 640L200 690ZM1420 450L1660 760H1400L1440 620ZM1220 540L1300 600L1250 700L1240 770H1200Z" fill="#5f98a6" />
       <path d="M0 780C160 700 330 740 470 762C640 786 700 740 800 744C960 748 1080 790 1220 756C1370 722 1500 730 1600 760V1000H0Z" fill="#8dbdc8" />

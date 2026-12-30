@@ -4,8 +4,8 @@ interface Coin { x: number; y: number; vx: number; vy: number; r: number; turn: 
 
 const GRAVITY = 1500;
 
-/** Throws coins out of the tray after a win. Bigger multiples throw more coins. */
-export const CoinBurst = ({ multiple, origin }: { multiple: number; origin: RefObject<HTMLElement> }) => {
+/** Throws coins out of the tray after a win. Bigger multiples throw more coins. `width` is the machine's, in grid units. */
+export const CoinBurst = ({ multiple, width, origin }: { multiple: number; width: number; origin: RefObject<HTMLElement> }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -21,17 +21,18 @@ export const CoinBurst = ({ multiple, origin }: { multiple: number; origin: RefO
     el.height = h * dpr;
     ctx.scale(dpr, dpr);
 
-    const unit = box.width / 478;
+    const unit = box.width / width;
+    const size = Math.min(multiple, 100); // A jackpot can be thousands of bets; this many coins already fill the screen
     const lift = Math.sqrt(2 * GRAVITY * h);
-    const coins: Coin[] = Array.from({ length: 30 + multiple * 1.3 }, () => ({
-      x: box.left + unit * (120 + Math.random() * 180),
+    const coins: Coin[] = Array.from({ length: 30 + size * 1.3 }, () => ({
+      x: box.left + unit * ((width - 58) / 2 - 90 + Math.random() * 180),
       y: Math.min(h, box.top + unit * 752),
       vx: (Math.random() - 0.5) * Math.min(1100, w * 1.1),
       vy: -lift * (0.5 + Math.random() * 0.48),
       r: unit * (11 + Math.random() * 9),
       turn: Math.random() * 6,
       spin: 5 + Math.random() * 9,
-      delay: Math.random() * (0.35 + multiple / 90),
+      delay: Math.random() * (0.35 + size / 90),
     }));
 
     const begin = performance.now();
@@ -66,7 +67,7 @@ export const CoinBurst = ({ multiple, origin }: { multiple: number; origin: RefO
       cancelAnimationFrame(frame);
       ctx.clearRect(0, 0, w, h);
     };
-  }, [multiple, origin]);
+  }, [multiple, width, origin]);
 
   return <canvas ref={canvas} className="coins" aria-hidden="true" />;
 };

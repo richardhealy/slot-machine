@@ -1,11 +1,25 @@
-import type { SymbolId } from '../game/config';
+import type { Coin } from 'engine';
+import { money } from '../game/format';
 
-/** Draws one reel symbol. The artwork lives in <SymbolSprite>, which is rendered once. */
-export const SymbolArt = ({ id }: { id: SymbolId }) => (
-  <svg className="symbol" viewBox="0 0 100 100" aria-hidden="true">
-    <use href={`#sym-${id}`} />
-  </svg>
-);
+/** Coins that hold a jackpot are enamelled in its colour. */
+const jackpotColor: Record<string, string> = { mini: '#2e8b57', minor: '#1f6fc4', major: '#7a3aa8', grand: '#c92a34' };
+const labelSize = (text: string) => (text.length <= 3 ? 42 : text.length === 4 ? 35 : text.length === 5 ? 29 : 24);
+
+/** Draws one symbol. The artwork lives in <SymbolSprite>, which is rendered once. Coins can show what they are worth. */
+export const SymbolArt = ({ id, coin, bet = 0 }: { id: string; coin?: Coin | null; bet?: number }) => {
+  const label = coin?.jackpot ? coin.jackpot[0].toUpperCase() + coin.jackpot.slice(1) : coin?.times ? money(coin.times * bet) : null;
+  return (
+    <svg className="symbol" viewBox="0 0 100 100" aria-hidden="true">
+      <use href={label ? '#sym-coin-blank' : `#sym-${id}`} />
+      {coin?.jackpot && <circle cx="48" cy="48" r="32" fill={jackpotColor[coin.jackpot] ?? jackpotColor.grand} />}
+      {label && (
+        <text x="48" y={48 + labelSize(label) * 0.35} textAnchor="middle" fontFamily="'Barlow Condensed', sans-serif" fontWeight="700" fontSize={labelSize(label)} fill={coin?.jackpot ? '#fff6d8' : '#6b3503'}>
+          {label}
+        </text>
+      )}
+    </svg>
+  );
+};
 
 const grapeRows: [number, number][] = [
   [30, 40], [50, 38], [70, 40],
@@ -14,10 +28,20 @@ const grapeRows: [number, number][] = [
   [50, 53], [41, 69], [59, 69], [50, 83],
 ];
 
+/** A star with `points` points, the first one straight up. */
+const burst = (points: number, outer: number, inner: number, cx: number, cy: number) =>
+  `M${Array.from({ length: points * 2 }, (_, i) => {
+    const r = i % 2 ? inner : outer;
+    const a = (i * Math.PI) / points;
+    return `${(cx + r * Math.sin(a)).toFixed(1)} ${(cy - r * Math.cos(a)).toFixed(1)}`;
+  }).join('L')}Z`;
+
+const ticket = 'M8 24H92Q96 24 96 28V41A9 9 0 0 0 96 59V72Q96 76 92 76H8Q4 76 4 72V59A9 9 0 0 0 4 41V28Q4 24 8 24Z';
+
 const orangeSegments = [0, 45, 90, 135, 180, 225, 270, 315];
 
 /**
- * All six symbols on a 100 x 100 grid, lit from the upper left.
+ * Every symbol on a 100 x 100 grid, lit from the upper left. A symbol called `x` in a game file is drawn by `sym-x`.
  * To swap in your own art, keep the ids and replace what is inside each <symbol>.
  */
 export const SymbolSprite = () => (
@@ -102,6 +126,47 @@ export const SymbolSprite = () => (
         <path d="M70 41H95L50 92Z" fill="#0f6a94" />
         <path d="M37 46H50L48 70Z" fill="#a9edf6" />
         <path d="M85 2L88 11L97 14L88 17L85 26L82 17L73 14L82 11Z" fill="#fff" stroke="#8fe6f2" strokeWidth="1" />
+      </symbol>
+
+      <symbol id="sym-seven" viewBox="0 0 100 100">
+        <path d="M20 14H90V33C71 50 62 68 60 94H30C32 68 43 51 58 39H38V50H20Z" fill="#7d0f27" />
+        <path d="M13 7H84V26C65 43 56 61 54 88H25C27 62 38 44 53 32H31V43H13Z" fill="#dc2230" />
+        <path d="M13 7H84V13H19V43H13Z" fill="#ff8c78" />
+        <path d="M68 27C51 42 43 58 40 80" fill="none" stroke="#ff8c78" strokeWidth="4.5" strokeLinecap="round" />
+      </symbol>
+
+      <symbol id="sym-bar" viewBox="0 0 100 100">
+        <rect x="6" y="30" width="92" height="47" rx="9" fill="#0b1a3a" />
+        <rect x="2" y="25" width="92" height="47" rx="9" fill="#ffc62e" /><path d="M11 25H85A9 9 0 0 1 94 34H2A9 9 0 0 1 11 25Z" fill="#ffe590" />
+        <rect x="8" y="31" width="80" height="35" rx="5" fill="#1d3f86" /><path d="M13 31H83A5 5 0 0 1 88 36V41H8V36A5 5 0 0 1 13 31Z" fill="#2f5cb4" />
+        <text x="48" y="62" textAnchor="middle" fontFamily="'Barlow Condensed', sans-serif" fontWeight="700" fontSize="38" letterSpacing="2" fill="#fff6dc">BAR</text>
+      </symbol>
+
+      <symbol id="sym-wild" viewBox="0 0 100 100">
+        <path d={burst(12, 47, 33, 51, 52)} fill="#a8580b" /><path d={burst(12, 47, 33, 48, 48)} fill="#ffc62e" />
+        <circle cx="48" cy="48" r="28" fill="#ffe590" />
+        <path d="M2 36L98 26L94 45L98 64L2 74L7 55Z" fill="#0b4f4f" /><path d="M2 32L98 22L94 41L98 60L2 70L7 51Z" fill="#13857c" />
+        <path d="M2 32L98 22L97 27L3 37Z" fill="#59c4b1" />
+        <text transform="rotate(-6 48 46)" x="49" y="59" textAnchor="middle" fontFamily="Yellowtail, 'Brush Script MT', cursive" fontSize="44" fill="#fff6dc">Wild</text>
+      </symbol>
+
+      <symbol id="sym-ticket" viewBox="0 0 100 100">
+        <g transform="rotate(-14 50 50)">
+          <path d={ticket} fill="#8c2350" transform="translate(3 5)" /><path d={ticket} fill="#f0598a" />
+          <path d="M4 24H96V31H4Z" fill="#ff9dbb" />
+          <path d="M20 31V72M80 31V72" stroke="#fff3dd" strokeWidth="2.500" strokeDasharray="1 5.500" strokeLinecap="round" />
+          <rect x="25" y="32" width="50" height="36" rx="4" fill="#fff3dd" />
+          <g textAnchor="middle" fontFamily="'Barlow Condensed', sans-serif" fontWeight="700" fontSize="20" fill="#a1204f"><text x="50" y="49">FREE</text><text x="50" y="65">SPINS</text></g>
+        </g>
+      </symbol>
+
+      <symbol id="sym-coin-blank" viewBox="0 0 100 100">
+        <circle cx="52" cy="53" r="44" fill="#9a560c" /><circle cx="48" cy="48" r="44" fill="#f0a51d" />
+        <path d="M48 4A44 44 0 0 0 10 70A50 50 0 0 1 79 17A44 44 0 0 0 48 4Z" fill="#ffd95e" />
+        <circle cx="48" cy="48" r="35" fill="#c97a16" /><circle cx="48" cy="48" r="32.500" fill="#ffcf45" />
+      </symbol>
+      <symbol id="sym-coin" viewBox="0 0 100 100">
+        <use href="#sym-coin-blank" /><path d={burst(5, 24, 10.5, 49.5, 50)} fill="#c97a16" /><path d={burst(5, 24, 10.5, 48, 48)} fill="#fff3b8" />
       </symbol>
     </defs>
   </svg>

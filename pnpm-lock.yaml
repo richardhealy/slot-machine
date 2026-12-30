@@ -14,6 +14,9 @@ importers:
 
   packages/backend:
     dependencies:
+      engine:
+        specifier: workspace:*
+        version: link:../engine
       fastify:
         specifier: ^4.28.1
         version: 4.28.1
@@ -28,6 +31,15 @@ importers:
         specifier: ^5.3.3
         version: 5.5.4
 
+  packages/engine:
+    devDependencies:
+      '@types/node':
+        specifier: ^20.11.24
+        version: 20.16.1
+      typescript:
+        specifier: ^5.3.3
+        version: 5.5.4
+
   packages/frontend:
     dependencies:
       '@fontsource/barlow-condensed':
@@ -36,6 +48,9 @@ importers:
       '@fontsource/yellowtail':
         specifier: ^6.0.0
         version: 6.0.0
+      engine:
+        specifier: workspace:*
+        version: link:../engine
       react:
         specifier: ^18.2.0
         version: 18.3.1
