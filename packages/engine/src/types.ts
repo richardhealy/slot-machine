@@ -23,6 +23,30 @@ export interface JackpotDef {
 
 export type CoinDef = { weight: number } & ({ times: number } | { jackpot: string });
 
+/** A place on the board, and what landing on it does. */
+export type BoardPlace =
+  | { kind: 'start' }
+  | { kind: 'cash'; times: number }
+  | { kind: 'rolls'; add: number }
+  /** Moves the piece on, or back when negative. The place it ends on counts too, so it must not be another move. */
+  | { kind: 'move'; by: number }
+  /** Draws one of the jackpots. Higher weights come up more often. */
+  | { kind: 'jackpots'; weights: Record<string, number> }
+  | { kind: 'freeSpins'; spins: number }
+  /** Hold and spin, with this many coins dealt to start. */
+  | { kind: 'hold'; coins: number }
+  | { kind: 'finish'; times: number };
+
+export interface BoardRules {
+  symbol: string;
+  /** Symbols anywhere in view that lead to the board. */
+  trigger: number;
+  /** Rolls of the die to start with. The trip ends when they run out, or at the finish. */
+  rolls: number;
+  /** From the start to the finish. Each theme tells its own story about them, in the same order. */
+  places: BoardPlace[];
+}
+
 /** Everything that makes one slot game. The server plays from this and the screen draws from it. */
 export interface GameDefinition {
   id: string;
@@ -59,9 +83,16 @@ export interface GameDefinition {
     /** Jackpot for filling every place. */
     fullGrid: string;
   };
+  /** A board game with a die and a trail of prizes. */
+  board?: BoardRules;
   jackpots?: JackpotDef[];
   /** Measured with `pnpm simulate`. The tests fail if these stop being true. */
-  stats: { payback: number; paysEvery: number };
+  stats: {
+    payback: number;
+    paysEvery: number;
+    /** One spin in `every` gets onto the board, and this share of trips reaches the finish. */
+    board?: { every: number; finishes: number };
+  };
 }
 
 export interface Coin {
@@ -111,6 +142,30 @@ export interface FreeSpinRound {
   win: number;
 }
 
+/** Somewhere the piece stopped, and what that brought. */
+export interface BoardStop {
+  place: number;
+  rolls?: number;
+  jackpot?: { jackpot: string; amount: number };
+  freeSpins?: FreeSpinRound;
+  hold?: HoldRound;
+  win: number;
+}
+
+export interface BoardTurn {
+  die: number;
+  /** Where the die led. There is a second stop when the first one moved the piece. */
+  stops: BoardStop[];
+  /** Rolls left after this one. */
+  left: number;
+}
+
+export interface BoardRound {
+  turns: BoardTurn[];
+  finished: boolean;
+  win: number;
+}
+
 /** Everything one bet led to, decided in one go. The screen only plays it back. */
 export interface Round {
   game: string;
@@ -118,6 +173,7 @@ export interface Round {
   base: ReelSpin;
   hold?: HoldRound;
   freeSpins?: FreeSpinRound;
+  board?: BoardRound;
   win: number;
   /** True when a losing spin was swapped for a more exciting-looking losing spin. See tricks.ts. */
   stagedNearMiss?: boolean;

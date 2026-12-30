@@ -140,6 +140,26 @@ export const sound = {
     play((ctx, now) => chime(ctx, now, semitones(C5, step % 24), 0.2));
   },
 
+  /** A die rattling across the table. */
+  dice() {
+    play((ctx, now) => {
+      for (let i = 0; i < 9; i++) knock(ctx, now + 0.08 * i * (0.7 + i * 0.05), 1500 + ((i * 7) % 5) * 260, 0.035, 0.9 - i * 0.05);
+    });
+  },
+
+  /** One step along the board. The pitch climbs towards the finish. */
+  hop(place: number) {
+    play((ctx, now) => {
+      knock(ctx, now, 420, 0.05, 0.5);
+      note(ctx, now, semitones(330, place), 0.1, 0.12, 'triangle');
+    });
+  },
+
+  /** Bad news on the board: a slide down. */
+  slip() {
+    play((ctx, now) => note(ctx, now, 440, 0.55, 0.2, 'triangle', 130));
+  },
+
   fanfare() {
     play((ctx, now) => {
       for (const [at, step, length] of FANFARE) {

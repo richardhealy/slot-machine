@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import engine from '../dist/index.js';
 
-const { GAMES, Casino, countSymbol, evaluateLines, exactLinePayback, gridAt, isSmallWin, playRound, seedPots, seededRng, simulate, stageNearMiss, STARTING_BALANCE } = engine;
+const { GAMES, Casino, countSymbol, evaluateLines, exactLinePayback, gridAt, isSmallWin, jackpotsIn, playRound, practiceRound, seedPots, seededRng, simulate, stageNearMiss, STARTING_BALANCE } = engine;
 const tour = GAMES.find((g) => g.id === 'grand-tour');
 const classic = GAMES.find((g) => g.id === 'classic');
 const near = (actual, expected, allowed, what) => assert.ok(Math.abs(actual - expected) <= allowed, `${what}: ${actual} is not within ${allowed} of ${expected}`);
@@ -24,7 +24,20 @@ for (const game of GAMES) {
     assert.ok(game.bets.includes(game.defaultBet));
     for (const bet of game.bets) assert.equal(bet % game.lines.length, 0, `bet ${bet} does not split over the lines`);
     // Two scatters in one reel window would break the "three reels" promise
-    if (game.freeSpins) for (const strip of strips) strip.forEach((_, i) => assert.ok(countSymbol(gridAt([strip], [i], game.rows), game.freeSpins.symbol) <= 1));
+    for (const scatter of game.symbols.filter((s) => s.kind === 'scatter')) {
+      for (const strip of strips) strip.forEach((_, i) => assert.ok(countSymbol(gridAt([strip], [i], game.rows), scatter.id) <= 1, `two ${scatter.id} in one window`));
+    }
+    const { places } = game.board;
+    assert.equal(places[0].kind, 'start');
+    assert.equal(places.at(-1).kind, 'finish');
+    places.forEach((place, i) => {
+      if (place.kind === 'freeSpins') assert.ok(game.freeSpins);
+      if (place.kind === 'hold') assert.ok(game.hold && place.coins < game.reels.length * game.rows);
+      if (place.kind === 'jackpots') for (const id of Object.keys(place.weights)) assert.ok(game.jackpots.some((j) => j.id === id));
+      if (place.kind !== 'move') return;
+      const to = places[i + place.by];
+      assert.ok(to && !['move', 'start', 'finish'].includes(to.kind), `the move at ${i} leads nowhere useful`);
+    });
   });
 }
 
@@ -58,7 +71,7 @@ test('every round adds up, in whole cents', () => {
   for (let i = 0; i < 60000; i++) {
     const r = playRound(tour, 100, pots, rng);
     assert.ok(Number.isInteger(r.win) && r.win >= 0);
-    assert.equal(r.win, r.base.win + (r.hold?.win ?? 0) + (r.freeSpins?.win ?? 0));
+    assert.equal(r.win, r.base.win + (r.hold?.win ?? 0) + (r.freeSpins?.win ?? 0) + (r.board?.win ?? 0));
     assert.equal(Boolean(r.hold), countSymbol(r.base.grid, 'coin') >= tour.hold.trigger);
     assert.equal(Boolean(r.freeSpins), countSymbol(r.base.grid, 'ticket') >= 3);
     if (r.hold) {
@@ -81,6 +94,64 @@ test('every round adds up, in whole cents', () => {
   assert.ok(holds > 100 && frees > 100, 'too few bonuses to have tested anything');
 });
 
+for (const game of GAMES) {
+  test(`${game.id}: a trip along the board follows the rules`, () => {
+    const { board } = game;
+    const rng = seededRng(21);
+    const pots = seedPots(game, 1000);
+    const seen = new Set();
+    let trips = 0, finished = 0;
+    for (let i = 0; i < 150000; i++) {
+      const r = playRound(game, 1000, pots, rng);
+      assert.equal(Boolean(r.board), countSymbol(r.base.grid, 'dice') >= board.trigger);
+      if (!r.board) continue;
+      trips++;
+      let at = 0, left = board.rolls, win = 0;
+      for (const turn of r.board.turns) {
+        assert.ok(left > 0 && at < board.places.length - 1, 'rolled after the trip was over');
+        assert.ok(turn.die >= 1 && turn.die <= 6);
+        at = Math.min(board.places.length - 1, at + turn.die);
+        assert.equal(turn.stops[0].place, at);
+        const place = board.places[at];
+        assert.equal(turn.stops.length, place.kind === 'move' ? 2 : 1);
+        if (place.kind === 'move') assert.equal(turn.stops[1].place, (at += place.by));
+        left--;
+        for (const stop of turn.stops) {
+          const { kind, times, add } = board.places[stop.place];
+          seen.add(kind);
+          left += stop.rolls ?? 0;
+          win += stop.win;
+          assert.equal(stop.rolls, kind === 'rolls' ? add : undefined);
+          if (kind === 'cash' || kind === 'finish') assert.equal(stop.win, times * 1000);
+          else if (kind === 'freeSpins') assert.equal(stop.win, stop.freeSpins.win);
+          else if (kind === 'jackpots') assert.equal(stop.win, stop.jackpot.amount);
+          else if (kind === 'hold') {
+            assert.equal(stop.win, stop.hold.win);
+            assert.equal(stop.hold.start.length, board.places[stop.place].coins);
+            const all = [...stop.hold.start, ...stop.hold.respins.flatMap((x) => x.landed)];
+            assert.equal(new Set(all.map((c) => c.reel * game.rows + c.row)).size, all.length, 'two coins in one place');
+          } else assert.equal(stop.win, 0);
+        }
+        assert.equal(turn.left, left);
+      }
+      assert.equal(r.board.finished, at === board.places.length - 1);
+      assert.ok(r.board.finished || left === 0, 'the trip stopped early');
+      assert.equal(r.board.win, win);
+      if (r.board.finished) finished++;
+    }
+    assert.ok(trips > 500 && finished > 100, 'too few trips to have tested anything');
+    assert.deepEqual([...seen].sort(), [...new Set(board.places.map((p) => p.kind))].filter((k) => k !== 'start').sort(), 'some places are never reached');
+  });
+}
+
+test('practice rounds include the bonus and leave the jackpots alone', () => {
+  const pots = seedPots(tour, 1000);
+  for (const bonus of ['board', 'hold', 'freeSpins']) assert.ok(practiceRound(tour, 1000, pots, bonus, seededRng(2))[bonus]);
+  assert.ok(practiceRound(classic, 100, {}, 'board', seededRng(2)).board);
+  assert.throws(() => practiceRound(classic, 100, {}, 'hold', seededRng(2)));
+  assert.deepEqual(pots, seedPots(tour, 1000));
+});
+
 test('jackpots grow with every bet, pay out whole, and start again', () => {
   const pots = seedPots(tour, 1000);
   assert.deepEqual(pots, { mini: 10000, minor: 30000, major: 150000, grand: 1000000 });
@@ -89,11 +160,9 @@ test('jackpots grow with every bet, pay out whole, and start again', () => {
   while (won < 200) {
     const r = playRound(tour, 1000, pots, rng);
     spins++;
-    const coins = r.hold ? [...r.hold.start, ...r.hold.respins.flatMap((x) => x.landed)].filter((c) => c.jackpot) : [];
-    const amounts = [...coins.map((c) => [c.jackpot, c.amount]), ...(r.hold?.fullGrid ? [[r.hold.fullGrid.jackpot, r.hold.fullGrid.amount]] : [])];
-    for (const [id, amount] of amounts) {
+    for (const { jackpot, amount } of jackpotsIn(r)) {
       won++;
-      paid += amount - tour.jackpots.find((j) => j.id === id).seed * 1000;
+      paid += amount - tour.jackpots.find((j) => j.id === jackpot).seed * 1000;
     }
   }
   // Every cent collected is either still in the pots or was paid to someone
@@ -119,6 +188,7 @@ test('staged near misses never change what is paid', () => {
       assert.equal(real.win, 0);
       assert.deepEqual(shown.base.grid, gridAt(game.reels, shown.base.stops, game.rows));
       assert.deepEqual(evaluateLines(game, shown.base.grid, 1000), []);
+      assert.equal(countSymbol(shown.base.grid, 'dice'), 0);
       const target = game.freeSpins ? 'ticket' : 'diamond';
       const wider = game.reels.map((strip, i) => [-1, 0, 1, 2, 3].map((k) => strip[(shown.base.stops[i] + k + strip.length) % strip.length]));
       assert.ok(wider.filter((column) => column.includes(target)).length >= 3, 'nothing was nearly missed');

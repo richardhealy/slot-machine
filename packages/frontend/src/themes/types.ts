@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
 /** Every colour the machine uses. Each key becomes a CSS variable, e.g. enamelDark -> --enamel-dark. */
 export interface ThemeColors {
@@ -39,6 +39,45 @@ export interface SceneProps {
   bonus?: boolean;
 }
 
+export interface Tale {
+  name: string;
+  line: string;
+}
+
+export interface GroundProps {
+  /** Size of the map. It is wide on desktops and tall on phones. */
+  w: number;
+  h: number;
+  /** Where the sky meets the land. */
+  horizon: number;
+  /** The finish, so the sky can glow behind it. */
+  goal: { x: number; y: number };
+}
+
+/** The board game, told as a journey. The game files decide what each place gives; this gives it a story and a look. */
+export interface ThemeBoard {
+  title: string;
+  goal: string;
+  /** What every roll uses up. */
+  fuel: { one: string; many: string; Icon: ComponentType };
+  /** The start and every place on the way, in the order of the game files. */
+  places: Tale[];
+  arrived: Tale;
+  /** Told when the rolls run out on the way. */
+  stranded: Tale;
+  /** Colours of the trail, and of the part already travelled. */
+  trail: { edge: string; road: string; line: string; dash?: string; done: string };
+  Ground: ComponentType<GroundProps>;
+  /** Stands behind the finish, on (0, 0), up to 190 high and 400 wide. */
+  Destination: ComponentType;
+  /** Drawn behind a place, by its number. The place is a disc of radius 40 on (0, 0), so draw above it, from -20 up to -95. */
+  landmarks: Record<number, ReactNode>;
+  /** Small scenery for the gaps, used in turn. It stands on (0, 0). */
+  decor: ReactNode[];
+  /** The player's piece, facing right and standing on (0, 0), about 110 wide. */
+  Piece: ComponentType;
+}
+
 export interface Theme {
   id: string;
   /** Lettered on the sign. */
@@ -48,4 +87,5 @@ export interface Theme {
   colors: ThemeColors;
   /** Full-bleed SVG behind the machine. Draw it on a 1600 x 1000 grid with the ground at the bottom. */
   Scene: ComponentType<SceneProps>;
+  board: ThemeBoard;
 }

@@ -1,14 +1,6 @@
-import { Backdrop, BonusLight, Bulbs, Halo, Palm, Stars } from './scenery';
+import { starliteBoard } from './boards/starlite';
+import { Backdrop, BonusLight, Bulbs, Convertible, Halo, Palm, Saguaro, Stars } from './scenery';
 import type { SceneProps, Theme } from './types';
-
-const Saguaro = ({ x, y, s, fill, light }: { x: number; y: number; s: number; fill: string; light: string }) => (
-  <g transform={`translate(${x} ${y}) scale(${s})`} fill="none" strokeLinecap="round">
-    <g stroke={fill} strokeWidth="30">
-      <path d="M0 20V-190" /><path d="M0 -60H-34Q-52 -60 -52 -78V-118" strokeWidth="23" /><path d="M0 -92H36Q54 -92 54 -110V-160" strokeWidth="23" />
-    </g>
-    <path d="M10 -20V-188M61 -108V-158M-45 -78V-116" stroke={light} strokeWidth="4" />
-  </g>
-);
 
 const Motel = () => (
   <g transform="translate(1090 616)">
@@ -51,26 +43,6 @@ const Pylon = () => (
   </g>
 );
 
-const Convertible = () => (
-  <g transform="translate(1108 806) scale(1.18)">
-    <ellipse cx="184" cy="106" rx="198" ry="11" fill="#1c0a1c" />
-    <path d="M134 40L158 4L164 4L146 42Z" fill="#fff1d0" /><path d="M146 42L164 8L186 41Z" fill="#ffc98a" opacity=".55" />
-    <path d="M166 44C164 26 174 20 186 22L194 44ZM216 44C214 24 226 18 240 21L248 44Z" fill="#fff1d0" />
-    <path d="M4 82C-2 62 6 50 26 46L132 38C142 42 150 43 160 43H262C296 42 326 24 366 2C362 18 360 30 360 42C366 58 364 74 358 84Z" fill="#e6533c" />
-    <path d="M4 82C2 72 2 66 5 60C110 70 236 72 361 48C366 60 363 74 358 84Z" fill="#a82a38" />
-    <path d="M26 46L132 38C142 42 150 43 160 43H262C296 42 326 24 366 2C330 32 300 49 262 50H150C110 48 60 50 26 46Z" fill="#ff8a62" />
-    <path d="M3 64C110 73 236 74 361 50" fill="none" stroke="#fff1d0" strokeWidth="4" />
-    <path d="M0 78H20V88H4ZM340 78H366L360 90H340Z" fill="#f3e6cf" />
-    <ellipse cx="15" cy="58" rx="8" ry="8.500" fill="#fff6d0" /><path d="M347 23L372 18L370 27L347 31Z" fill="#ffc34d" />
-    {[84, 284].map((x) => (
-      <g key={x}>
-        <circle cx={x} cy="84" r="28" fill="#3a1029" /><circle cx={x} cy="86" r="23" fill="#1c0a1c" /><circle cx={x} cy="86" r="16.500" fill="#fff1d0" />
-        <circle cx={x} cy="86" r="10" fill="#8f7f86" /><circle cx={x - 2} cy="84" r="5" fill="#f3e6cf" />
-      </g>
-    ))}
-  </g>
-);
-
 const nightStars = Array.from({ length: 60 }, (_, i) => [(i * 467 + 31) % 1600, (i * 211 + 17) % 540, 1.6 + (i % 4) * 0.8]);
 
 const Scene = ({ bonus }: SceneProps) => (
@@ -91,7 +63,7 @@ const Scene = ({ bonus }: SceneProps) => (
     <Pylon />
     <Saguaro x={66} y={850} s={1.15} fill="#1d5a55" light="#ffb469" />
     <Saguaro x={446} y={816} s={0.55} fill="#1d5a55" light="#ffb469" />
-    <Convertible />
+    <g transform="translate(1108 806) scale(1.18)"><Convertible /></g>
     <path d="M0 958C60 912 110 930 142 952C180 906 262 914 300 966C330 948 366 960 380 1000H0ZM1600 948C1550 916 1500 930 1480 956C1440 930 1396 950 1380 1000H1600Z" fill="#260b24" />
     <path d="M56 968L30 900M56 968L52 884M56 968L78 896M56 968L100 916" stroke="#1d5a55" strokeWidth="9" strokeLinecap="round" />
     {/* Bonus rounds: night falls, and everything with a plug switches on */}
@@ -119,6 +91,7 @@ export const starlite: Theme = {
   name: 'Starlite',
   signSize: 88,
   Scene,
+  board: starliteBoard,
   colors: {
     enamelLight: '#6fd6c4', enamel: '#118078', enamelDark: '#0b5f60', enamelDeep: '#083f47', onEnamel: '#fff4d9',
     ring: '#d1352f', ringDark: '#7e1a2a', bulb: '#fff0a8', bulbOff: '#e98b3a',

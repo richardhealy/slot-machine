@@ -7,12 +7,13 @@ interface MenuProps {
   tricks: boolean;
   onGame: (def: GameDefinition) => void;
   onRules: () => void;
+  onBoard: () => void;
   onSound: () => void;
   onTricks: () => void;
 }
 
-/** Game choice, pay table, casino tricks and sound. */
-export const Menu = ({ def, busy, soundOn, tricks, onGame, onRules, onSound, onTricks }: MenuProps) => (
+/** Game choice, pay table, a practice trip on the board, casino tricks and sound. */
+export const Menu = ({ def, busy, soundOn, tricks, onGame, onRules, onBoard, onSound, onTricks }: MenuProps) => (
   <nav className="menu" aria-label="Game options">
     {GAMES.length > 1 && (
       <div className="menu-games" role="group" aria-label="Machine">
@@ -22,6 +23,7 @@ export const Menu = ({ def, busy, soundOn, tricks, onGame, onRules, onSound, onT
       </div>
     )}
     <button type="button" onClick={onRules}>Pays and odds</button>
+    {def.board && <button type="button" disabled={busy} onClick={onBoard}>Try the board</button>}
     <button type="button" role="switch" aria-checked={tricks} disabled={busy} onClick={onTricks}>
       Casino tricks <b aria-hidden="true">{tricks ? 'on' : 'off'}</b>
     </button>

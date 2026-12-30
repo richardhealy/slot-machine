@@ -1,4 +1,4 @@
-import { countSymbol, FreeSpinRound, GameDefinition, HeldCoin, HoldRound, isSmallWin, Jackpots, LineWin, PlayerView, ReelSpin, Round } from 'engine';
+import { BoardRound, BoardStop, Bonus, countSymbol, FreeSpinRound, GameDefinition, HeldCoin, HoldRound, isSmallWin, Jackpots, LineWin, PlayerView, practiceRound, ReelSpin, Round, seedPots } from 'engine';
 import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import type { ReelHandle } from '../components/Reel';
 import { api } from './api';
@@ -7,6 +7,27 @@ import { sound } from './sound';
 
 /** `returned` is a payout no bigger than the bet: real money back, but nothing to celebrate. */
 export type Phase = 'idle' | 'spinning' | 'won' | 'returned' | 'lost' | 'error';
+
+/** The board while a trip is on. The theme tells the story of each place. */
+export interface BoardShow {
+  /** Where the piece stands. */
+  place: number;
+  rolls: number;
+  die: number;
+  rolling: boolean;
+  /** True while the trip waits for the player to roll, or to collect at the end. */
+  waiting: boolean;
+  /** The place whose story is being told, and what it brought. */
+  stop: number | null;
+  prize: string | null;
+  /** Jackpot lit up during a draw. */
+  lit: string | null;
+  /** Won on this trip, in cents. */
+  won: number;
+  ending: 'finished' | 'stopped' | null;
+  /** Folded away while a bonus game plays on the reels. */
+  away: boolean;
+}
 
 export interface Show {
   phase: Phase;
@@ -18,7 +39,10 @@ export interface Show {
   suspense: boolean;
   /** Size of the celebration, as a multiple of the bet. 0 for none. */
   cheer: number;
-  bonus: 'free' | 'hold' | null;
+  bonus: 'free' | 'hold' | 'board' | null;
+  board: BoardShow | null;
+  /** A round for trying things out. No money moves. */
+  practice: boolean;
   multiplier: number;
   hold: { coins: HeldCoin[]; spinning: boolean; counted: number };
   /** Big lettering across the reels. */
@@ -40,7 +64,7 @@ const JACKPOT_POLL_MS = 8000;
 const NO_HOLD = { coins: [], spinning: false, counted: 0 };
 const IDLE: Show = {
   phase: 'idle', message: 'Pull the lever or press spin', win: 0, lines: [], suspense: false, cheer: 0,
-  bonus: null, multiplier: 1, hold: NO_HOLD, banner: null,
+  bonus: null, board: null, practice: false, multiplier: 1, hold: NO_HOLD, banner: null,
 };
 const NO_TRICKS: TrickLog = { dressedUp: 0, staged: 0, latest: null };
 
@@ -57,6 +81,7 @@ function hope(def: GameDefinition, spin: ReelSpin, reel: number): string | null 
     const needed = def.hold.trigger - countSymbol(landed, def.hold.symbol);
     if (needed > 0 && needed <= 2) return `${many(needed, 'more coin')} for hold and spin…`;
   }
+  if (def.board && countSymbol(landed, def.board.symbol) === def.board.trigger - 1) return 'One more die to get on the board…';
   if (def.lines.length === 1 && reel === def.reels.length - 1) {
     const line = landed.map((column, i) => column[def.lines[0][i]]);
     if (line.every((s) => s === line[0])) return reel === 2 ? 'Two of a kind…' : `${reel} of a kind so far…`;
@@ -74,6 +99,7 @@ export function useSlotMachine(def: GameDefinition, reels: RefObject<(ReelHandle
   const [log, setLog] = useState(NO_TRICKS);
   const hurried = useRef(false);
   const cutShort = useRef<(() => void) | null>(null);
+  const goOn = useRef<(() => void) | null>(null);
 
   const bet = def.bets.includes(chosenBet) ? chosenBet : def.defaultBet;
   const spinning = show.phase === 'spinning';
@@ -121,6 +147,16 @@ export function useSlotMachine(def: GameDefinition, reels: RefObject<(ReelHandle
       cutShort.current = done;
     });
 
+  /** Waits for the player to press the button on the board. */
+  const press = () =>
+    new Promise<void>((resolve) => {
+      if (hurried.current) return resolve();
+      goOn.current = () => {
+        goOn.current = null;
+        resolve();
+      };
+    });
+
   const drums = () => (reels.current ?? []).filter((r): r is ReelHandle => r !== null);
 
   /** Stops the reels from left to right, slower while something is still at stake. */
@@ -134,7 +170,7 @@ export function useSlotMachine(def: GameDefinition, reels: RefObject<(ReelHandle
       }
       const onHit = () => {
         sound.reelStop(i);
-        for (const special of [def.freeSpins?.symbol, def.hold?.symbol]) {
+        for (const special of [def.freeSpins?.symbol, def.hold?.symbol, def.board?.symbol]) {
           if (special && spin.grid[i].includes(special)) sound.special(countSymbol(spin.grid.slice(0, i + 1), special));
         }
         if (i === all.length - 1) sound.stopReels();
@@ -238,6 +274,113 @@ export function useSlotMachine(def: GameDefinition, reels: RefObject<(ReelHandle
     patch({ bonus: null, multiplier: 1, banner: null });
   };
 
+  const playBoard = async (round: BoardRound, before: number) => {
+    const { places, rolls } = def.board!;
+    let board: BoardShow = { place: 0, rolls, die: 6, rolling: false, waiting: false, stop: null, prize: null, lit: null, won: 0, ending: null, away: false };
+    const update = (change: Partial<BoardShow>) => {
+      board = { ...board, ...change };
+      patch({ bonus: 'board', board, win: before + board.won });
+    };
+
+    /** Folds the board away for a bonus game on the reels, then brings it back. */
+    const leaveFor = async (game: () => Promise<void>) => {
+      sound.fanfare();
+      await pause(1900);
+      if (hurried.current) return; // The whole trip was skipped, this game with it
+      update({ away: true });
+      await pause(450);
+      await game();
+      hurried.current = false;
+      update({ away: false });
+      await pause(500);
+    };
+
+    const arrive = async (stop: BoardStop) => {
+      const place = places[stop.place];
+      const paid = `+${money(stop.win)}`;
+      const won = board.won + stop.win;
+      if (place.kind === 'cash') {
+        update({ stop: stop.place, prize: paid, won });
+        sound.win(Math.min(4, stop.win / bet));
+      } else if (place.kind === 'rolls') {
+        update({ stop: stop.place, prize: `+${many(place.add, 'roll')}`, rolls: board.rolls + place.add });
+        sound.special(4);
+      } else if (place.kind === 'move') {
+        update({ stop: stop.place, prize: `${place.by > 0 ? 'Forward' : 'Back'} ${Math.abs(place.by)}` });
+        if (place.by > 0) sound.special(3);
+        else sound.slip();
+        await pause(1500);
+      } else if (stop.freeSpins) {
+        update({ stop: stop.place, prize: many(stop.freeSpins.awarded, 'free spin') });
+        await leaveFor(() => playFreeSpins(stop.freeSpins!, before + board.won));
+        update({ prize: paid, won });
+      } else if (stop.hold) {
+        update({ stop: stop.place, prize: 'Hold and spin' });
+        await leaveFor(() => playHold(stop.hold!, before + board.won));
+        update({ prize: paid, won });
+      } else if (place.kind === 'jackpots' && stop.jackpot) {
+        // The lights run past every jackpot and slow down on the one that was drawn
+        const ids = Object.keys(place.weights);
+        const steps = ids.length * 4 + ids.indexOf(stop.jackpot.jackpot);
+        update({ stop: stop.place, prize: null });
+        await pause(900);
+        for (let i = 0; i <= steps; i++) {
+          update({ lit: ids[i % ids.length] });
+          sound.hop(i);
+          await pause(80 + i * 16);
+        }
+        update({ prize: `${def.jackpots!.find((j) => j.id === stop.jackpot!.jackpot)!.label} jackpot ${paid}`, won });
+        patch({ cheer: stop.win / bet });
+        sound.fanfare();
+        await pause(1500);
+        patch({ cheer: 0 });
+      } else if (place.kind === 'finish') {
+        update({ stop: stop.place, prize: paid, won });
+      }
+      await pause(450);
+    };
+
+    patch({ lines: [], message: 'You’re on the board!' });
+    update({});
+    sound.fanfare();
+    await pause(700);
+
+    for (const turn of round.turns) {
+      update({ waiting: true });
+      await press();
+      if (hurried.current) break;
+      update({ waiting: false, rolling: true, stop: null, prize: null, lit: null });
+      sound.dice();
+      await pause(750);
+      update({ rolling: false, die: turn.die, rolls: board.rolls - 1 });
+      await pause(350);
+      for (const stop of turn.stops) {
+        const step = Math.sign(stop.place - board.place);
+        while (board.place !== stop.place && !hurried.current) {
+          update({ place: board.place + step });
+          sound.hop(board.place);
+          await pause(step > 0 ? 240 : 150);
+        }
+        if (!hurried.current) await arrive(stop);
+      }
+      if (hurried.current) break;
+    }
+
+    // Also where a skipped trip picks up again: at the end, with everything it won
+    const last = round.turns[round.turns.length - 1];
+    hurried.current = false;
+    update({
+      place: last.stops[last.stops.length - 1].place, die: last.die, rolling: false, rolls: last.left, won: round.win, lit: null,
+      ending: round.finished ? 'finished' : 'stopped', stop: null, prize: null, waiting: true,
+    });
+    if (round.finished) {
+      patch({ cheer: Math.max(20, round.win / bet) });
+      sound.fanfare();
+    } else sound.partial();
+    await press();
+    patch({ bonus: null, board: null, cheer: 0 });
+  };
+
   const finish = (round: Round) => {
     const small = isSmallWin(round);
     // The first casino trick: a payout smaller than the bet gets the full party anyway
@@ -253,31 +396,39 @@ export function useSlotMachine(def: GameDefinition, reels: RefObject<(ReelHandle
     }
 
     const multiple = round.win / bet;
-    const lines = round.freeSpins ? [] : round.base.lines;
+    // Free spins leave other symbols on the reels, so the first lines no longer fit them
+    const moved = round.freeSpins || round.board?.turns.some((t) => t.stops.some((s) => s.freeSpins));
+    const lines = moved ? [] : round.base.lines;
     const result = { ...IDLE, win: round.win, lines };
     if (round.win === 0) {
       setShow({ ...result, phase: 'lost', message: 'No win this time. Spin again!' });
     } else if (multiple > 1 || dressedUp) {
       setShow({ ...result, phase: 'won', cheer: dressedUp ? 12 : multiple, message: `${multiple >= 50 ? 'Huge win! ' : multiple >= 15 ? 'Big win! ' : ''}You won ${money(round.win)}!` });
-      if (!round.freeSpins) sound.win(dressedUp ? 5 : multiple);
+      if (!round.freeSpins && !round.board) sound.win(dressedUp ? 5 : multiple);
     } else {
       setShow({ ...result, phase: 'returned', message: small ? `${money(round.win)} back from a ${money(bet)} bet` : 'Your bet came back' });
       sound.partial();
     }
   };
 
-  const spin = async () => {
-    if (!canSpin) return;
+  /** Plays one round. With `practice`, it is a free one that is sure to include that bonus, and nothing is won or lost. */
+  const play = async (practice?: Bonus) => {
+    if (practice ? spinning : !canSpin) return;
+    const hello = practice ? 'Practice: nothing is won or lost' : 'Good luck!';
     hurried.current = false;
-    setShow({ ...IDLE, phase: 'spinning', message: 'Good luck!' });
+    setShow({ ...IDLE, phase: 'spinning', message: hello, practice: practice !== undefined });
     setLog((old) => ({ ...old, latest: null }));
-    setBalance((b) => b - bet);
+    if (!practice) setBalance((b) => b - bet);
     drums().forEach((drum, i) => drum.start(i * 70));
     sound.startReels();
 
-    let result: Awaited<ReturnType<typeof api.spin>>;
+    const rehearse = async (bonus: Bonus) => ({
+      round: practiceRound(def, bet, jackpots[def.id]?.[bet] ?? seedPots(def, bet), bonus, (max) => Math.floor(Math.random() * max)),
+      player: null,
+    });
+    let result: { round: Round; player: PlayerView | null };
     try {
-      [result] = await Promise.all([api.spin({ game: def.id, bet, tricks }), pause(FIRST_STOP_MS)]);
+      [result] = await Promise.all([practice ? rehearse(practice) : api.spin({ game: def.id, bet, tricks }), pause(FIRST_STOP_MS)]);
     } catch (error) {
       console.error('Spin failed:', error);
       sound.stopReels();
@@ -291,9 +442,9 @@ export function useSlotMachine(def: GameDefinition, reels: RefObject<(ReelHandle
     }
 
     const { round, player: after } = result;
-    await land(round.base, def.reels, 'Good luck!');
+    await land(round.base, def.reels, hello);
     let won = round.base.win;
-    if (round.hold || round.freeSpins) {
+    if (round.hold || round.freeSpins || round.board) {
       if (won > 0) {
         patch({ lines: round.base.lines, win: won, message: `${money(won)}, and there’s more…` });
         sound.win(Math.min(4, won / bet));
@@ -305,16 +456,29 @@ export function useSlotMachine(def: GameDefinition, reels: RefObject<(ReelHandle
         patch({ win: won });
         hurried.current = false;
       }
-      if (round.freeSpins) await playFreeSpins(round.freeSpins, won);
+      if (round.freeSpins) {
+        await playFreeSpins(round.freeSpins, won);
+        won += round.freeSpins.win;
+      }
+      if (round.board) {
+        patch({ message: 'You’re on the board!' });
+        sound.win(5);
+        await pause(900);
+        hurried.current = false;
+        await playBoard(round.board, won);
+      }
     }
-    settle(after);
-    finish(round);
+    if (after) {
+      settle(after);
+      finish(round);
+    } else setShow({ ...IDLE, message: `Practice over. It would have paid ${money(round.win)}.` });
   };
 
   /** Jumps to the end of the bonus round. The result was decided before it started. */
   const skip = () => {
     hurried.current = true;
     cutShort.current?.();
+    goOn.current?.();
   };
 
   const stepBet = (direction: 1 | -1) => setBet(def.bets[def.bets.indexOf(bet) + direction] ?? bet);
@@ -334,7 +498,12 @@ export function useSlotMachine(def: GameDefinition, reels: RefObject<(ReelHandle
     pots: jackpots[def.id]?.[bet] ?? {},
     canLower: def.bets.indexOf(bet) > 0,
     canRaise: def.bets.some((b) => b > bet && b <= balance),
-    spin, skip, stepBet, refill, connect,
+    spin: () => play(),
+    /** Plays a free round with this bonus in it. */
+    practise: (bonus: Bonus) => play(bonus),
+    /** Rolls the die on the board, or collects at the end of the trip. */
+    roll: () => goOn.current?.(),
+    skip, stepBet, refill, connect,
     /** Clears the last result, for when the game changes. */
     reset: () => setShow(IDLE),
   };

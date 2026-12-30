@@ -19,12 +19,17 @@ for (const game of games) {
   row('  from lines', `${percent(r.from.lines)} (exact: ${percent(exactLinePayback(game))})`);
   if (game.freeSpins) row('  from free spins', percent(r.from.freeSpins));
   if (game.hold) row('  from hold and spin', percent(r.from.hold));
+  if (game.board) row('  from the board', percent(r.from.board));
   if (game.jackpots) row('  waiting in jackpots', percent(r.from.growth));
   row('Pays anything', oneIn(r.paysEvery));
   row('Pays more than the bet', oneIn(r.profitEvery));
   row('Wins smaller than the bet', percent(r.smallerThanBet));
   if (game.freeSpins) row('Free spins', `${oneIn(r.freeSpinsEvery)}, worth ${r.averageFreeSpins.toFixed(1)}x the bet`);
   if (game.hold) row('Hold and spin', `${oneIn(r.holdEvery)}, worth ${r.averageHold.toFixed(1)}x the bet`);
+  if (game.board) {
+    row('Board', `${oneIn(r.boardEvery)}, worth ${r.averageBoard.toFixed(1)}x the bet`);
+    row('  reaches the finish', `${percent(r.boardFinishes)}, after ${r.averageRolls.toFixed(1)} rolls on average`);
+  }
   for (const j of game.jackpots ?? []) row(`${j.label} jackpot`, oneIn(r.spins / r.jackpots[j.id]));
   row('Biggest win', `${r.biggest.toFixed(1)}x the bet`);
   row('Swing (std. deviation)', `${r.swing.toFixed(2)} bets`);

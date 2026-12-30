@@ -1,23 +1,7 @@
 import { useId } from 'react';
-import { Backdrop, BonusLight, Halo, Stars } from './scenery';
+import { auroraBoard } from './boards/aurora';
+import { Backdrop, BonusLight, Halo, Pine, Stars } from './scenery';
 import type { SceneProps, Theme } from './types';
-
-const Pine = ({ x, y, s, dark, mid }: { x: number; y: number; s: number; dark: string; mid: string }) => (
-  <g transform={`translate(${x} ${y}) scale(${s})`}>
-    <path d="M-9 -30H9V6H-9Z" fill="#4a2a22" />
-    {[0, 1, 2, 3].map((i) => {
-      const w = 78 - i * 16;
-      const base = -20 - i * 52;
-      return (
-        <g key={i}>
-          <path d={`M0 ${base - 92}L${w} ${base}Q${w * 0.5} ${base + 14} 0 ${base + 10}Q${-w * 0.5} ${base + 14} ${-w} ${base}Z`} fill={dark} />
-          <path d={`M0 ${base - 92}L${-w} ${base}Q${-w * 0.5} ${base + 14} ${-w * 0.1} ${base + 8}Z`} fill={mid} />
-          <path d={`M0 ${base - 92}L${-w * 0.62} ${base - 35}Q${-w * 0.36} ${base - 40} ${-w * 0.22} ${base - 26}Q${w * 0.04} ${base - 42} ${w * 0.4} ${base - 55}Z`} fill="#eef7f5" />
-        </g>
-      );
-    })}
-  </g>
-);
 
 const Lodge = () => (
   <g transform="translate(1322 836)">
@@ -101,6 +85,7 @@ export const aurora: Theme = {
   name: 'North Star',
   signSize: 80,
   Scene,
+  board: auroraBoard,
   colors: {
     enamelLight: '#ff9a84', enamel: '#cf3630', enamelDark: '#9a1f2b', enamelDeep: '#641322', onEnamel: '#fff6e2',
     ring: '#14555a', ringDark: '#08333a', bulb: '#fff3b8', bulbOff: '#5fae9f',

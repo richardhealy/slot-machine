@@ -2,14 +2,14 @@ import type { Coin } from 'engine';
 import { money } from '../game/format';
 
 /** Coins that hold a jackpot are enamelled in its colour. */
-const jackpotColor: Record<string, string> = { mini: '#2e8b57', minor: '#1f6fc4', major: '#7a3aa8', grand: '#c92a34' };
+export const jackpotColor: Record<string, string> = { mini: '#2e8b57', minor: '#1f6fc4', major: '#7a3aa8', grand: '#c92a34' };
 const labelSize = (text: string) => (text.length <= 3 ? 42 : text.length === 4 ? 35 : text.length === 5 ? 29 : 24);
 
-/** Draws one symbol. The artwork lives in <SymbolSprite>, which is rendered once. Coins can show what they are worth. */
-export const SymbolArt = ({ id, coin, bet = 0 }: { id: string; coin?: Coin | null; bet?: number }) => {
+/** Draws one symbol. The artwork lives in <SymbolSprite>, which is rendered once. Coins can show what they are worth. `at` centres it on a point of a larger drawing. */
+export const SymbolArt = ({ id, coin, bet = 0, at }: { id: string; coin?: Coin | null; bet?: number; at?: { x: number; y: number; size: number } }) => {
   const label = coin?.jackpot ? coin.jackpot[0].toUpperCase() + coin.jackpot.slice(1) : coin?.times ? money(coin.times * bet) : null;
   return (
-    <svg className="symbol" viewBox="0 0 100 100" aria-hidden="true">
+    <svg className="symbol" viewBox="0 0 100 100" aria-hidden="true" {...(at && { x: at.x - at.size / 2, y: at.y - at.size / 2, width: at.size, height: at.size })}>
       <use href={label ? '#sym-coin-blank' : `#sym-${id}`} />
       {coin?.jackpot && <circle cx="48" cy="48" r="32" fill={jackpotColor[coin.jackpot] ?? jackpotColor.grand} />}
       {label && (
@@ -167,6 +167,20 @@ export const SymbolSprite = () => (
       </symbol>
       <symbol id="sym-coin" viewBox="0 0 100 100">
         <use href="#sym-coin-blank" /><path d={burst(5, 24, 10.5, 49.5, 50)} fill="#c97a16" /><path d={burst(5, 24, 10.5, 48, 48)} fill="#fff3b8" />
+      </symbol>
+
+      <symbol id="sym-dice" viewBox="0 0 100 100">
+        <path d="M52 8L92 27Q95 29 95 33V69Q95 73 91 75L55 94Q51 96 47 94L11 75Q7 73 7 69V33Q7 29 10 27Z" fill="#7a1420" />
+        <path d="M48 5Q50 4 53 5L88 22Q92 24 88 27L53 45Q50 46 47 45L12 27Q8 24 12 22Z" fill="#ff7a63" />
+        <path d="M5 33Q5 28 10 30L44 47Q48 49 48 53V87Q48 92 43 90L9 73Q5 71 5 67Z" fill="#d92f35" />
+        <path d="M95 33Q95 28 90 30L56 47Q52 49 52 53V87Q52 92 57 90L91 73Q95 71 95 67Z" fill="#a81f2e" />
+        <g fill="#fff6dc">
+          <ellipse cx="50" cy="25" rx="9" ry="4.800" />
+          <ellipse cx="16" cy="45" rx="4.600" ry="6" transform="rotate(-18 16 45)" /><ellipse cx="26.500" cy="60" rx="4.600" ry="6" transform="rotate(-18 26.5 60)" /><ellipse cx="37" cy="75" rx="4.600" ry="6" transform="rotate(-18 37 75)" />
+        </g>
+        <g fill="#ffdcc0">
+          <ellipse cx="63" cy="59" rx="4.600" ry="6" transform="rotate(18 63 59)" /><ellipse cx="84" cy="48" rx="4.600" ry="6" transform="rotate(18 84 48)" /><ellipse cx="63" cy="77" rx="4.600" ry="6" transform="rotate(18 63 77)" /><ellipse cx="84" cy="66" rx="4.600" ry="6" transform="rotate(18 84 66)" />
+        </g>
       </symbol>
     </defs>
   </svg>

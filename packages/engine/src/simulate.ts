@@ -1,4 +1,4 @@
-import { playRound, seedPots } from './play';
+import { jackpotsIn, playRound, seedPots } from './play';
 import type { GameDefinition, Rng } from './types';
 
 export interface Report {
@@ -7,7 +7,7 @@ export interface Report {
   payback: number;
   margin: number;
   /** Where the payback comes from. `growth` is money still waiting in the jackpots. */
-  from: { lines: number; freeSpins: number; hold: number; growth: number };
+  from: { lines: number; freeSpins: number; hold: number; board: number; growth: number };
   /** One spin in this many pays anything, and pays more than the bet. */
   paysEvery: number;
   profitEvery: number;
@@ -17,6 +17,11 @@ export interface Report {
   holdEvery: number;
   averageFreeSpins: number;
   averageHold: number;
+  boardEvery: number;
+  averageBoard: number;
+  /** Share of trips along the board that reach the finish, and rolls per trip. */
+  boardFinishes: number;
+  averageRolls: number;
   jackpots: Record<string, number>;
   biggest: number;
   /** Standard deviation of one spin, in bets. Higher means wilder. */
@@ -30,6 +35,7 @@ export function simulate(def: GameDefinition, spins: number, rng: Rng): Report {
   const seeds = seedPots(def, bet);
   const jackpots: Record<string, number> = Object.fromEntries((def.jackpots ?? []).map((j) => [j.id, 0]));
   let lines = 0, free = 0, hold = 0, squares = 0, paid = 0, profit = 0, small = 0, freeCount = 0, holdCount = 0, biggest = 0;
+  let board = 0, boardCount = 0, finishes = 0, rolls = 0;
 
   for (let i = 0; i < spins; i++) {
     const round = playRound(def, bet, pots, rng);
@@ -47,20 +53,25 @@ export function simulate(def: GameDefinition, spins: number, rng: Rng): Report {
     if (round.hold) {
       holdCount++;
       hold += round.hold.win;
-      for (const coin of [...round.hold.start, ...round.hold.respins.flatMap((r) => r.landed)]) if (coin.jackpot) jackpots[coin.jackpot]++;
-      if (round.hold.fullGrid) jackpots[round.hold.fullGrid.jackpot]++;
     }
+    if (round.board) {
+      boardCount++;
+      board += round.board.win;
+      rolls += round.board.turns.length;
+      if (round.board.finished) finishes++;
+    }
+    for (const won of jackpotsIn(round)) jackpots[won.jackpot]++;
   }
 
   const total = spins * bet;
   const growth = Object.keys(pots).reduce((sum, id) => sum + pots[id] - seeds[id], 0);
-  const mean = (lines + free + hold) / total;
+  const mean = (lines + free + hold + board) / total;
   const swing = Math.sqrt(squares / spins - mean * mean);
   return {
     spins,
     payback: mean + growth / total,
     margin: swing / Math.sqrt(spins),
-    from: { lines: lines / total, freeSpins: free / total, hold: hold / total, growth: growth / total },
+    from: { lines: lines / total, freeSpins: free / total, hold: hold / total, board: board / total, growth: growth / total },
     paysEvery: spins / paid,
     profitEvery: spins / profit,
     smallerThanBet: small / paid,
@@ -68,6 +79,10 @@ export function simulate(def: GameDefinition, spins: number, rng: Rng): Report {
     holdEvery: spins / holdCount,
     averageFreeSpins: free / bet / freeCount,
     averageHold: hold / bet / holdCount,
+    boardEvery: spins / boardCount,
+    averageBoard: board / bet / boardCount,
+    boardFinishes: finishes / boardCount,
+    averageRolls: rolls / boardCount,
     jackpots,
     biggest,
     swing,

@@ -26,7 +26,7 @@ function stopsWith(strip: string[], symbol: string, rows: number[]): number[] {
  * The new picture is a real set of stops that also pays nothing, so the odds and payback do not move.
  */
 export function stageNearMiss(def: GameDefinition, round: Round, rng: Rng): Round {
-  if (round.win > 0 || round.hold || round.freeSpins || rng(STAGE_EVERY) > 0) return round;
+  if (round.win > 0 || round.hold || round.freeSpins || round.board || rng(STAGE_EVERY) > 0) return round;
 
   // Aim for the free spins if the game has them, otherwise for the best symbol on the centre line
   const target = def.freeSpins?.symbol ?? def.symbols.reduce((a, b) => ((b.pays?.[def.reels.length] ?? 0) > (a.pays?.[def.reels.length] ?? 0) ? b : a)).id;
@@ -49,7 +49,8 @@ export function stageNearMiss(def: GameDefinition, round: Round, rng: Rng): Roun
     const quiet =
       evaluateLines(def, grid, round.bet).length === 0 &&
       (!def.freeSpins || countSymbol(grid, target) === 2) &&
-      (!def.hold || countSymbol(grid, def.hold.symbol) === 0);
+      (!def.hold || countSymbol(grid, def.hold.symbol) === 0) &&
+      (!def.board || countSymbol(grid, def.board.symbol) === 0);
     if (quiet) return { ...round, base: { ...round.base, stops, grid, coins: grid.map((c) => c.map(() => null)) }, stagedNearMiss: true };
   }
   return round;

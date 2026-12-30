@@ -1,4 +1,4 @@
-import type { GameDefinition, PlayerView } from 'engine';
+import type { Bonus, GameDefinition, PlayerView } from 'engine';
 import { useEffect, useRef } from 'react';
 import { money } from '../game/format';
 import { SymbolArt } from './SymbolArt';
@@ -8,7 +8,10 @@ interface RulesProps {
   bet: number;
   player: PlayerView | null;
   open: boolean;
+  busy: boolean;
   onClose: () => void;
+  /** Plays a practice round with this bonus. */
+  onTry: (bonus: Bonus) => void;
 }
 
 /** A small map of one line across the reels. */
@@ -21,11 +24,15 @@ const LineMap = ({ rows, line }: { rows: number; line: number[] }) => (
 );
 
 /** Everything the game file knows, written out for players: pays at the current bet, bonuses, lines and true odds. */
-export const Rules = ({ def, bet, player, open, onClose }: RulesProps) => {
+export const Rules = ({ def, bet, player, open, busy, onClose, onTry }: RulesProps) => {
   const dialog = useRef<HTMLDialogElement>(null);
-  const { freeSpins, hold, jackpots } = def;
+  const { freeSpins, hold, board, jackpots } = def;
   const lineBet = bet / def.lines.length;
   const wild = def.symbols.find((s) => s.kind === 'wild');
+
+  const tryIt = (bonus: Bonus, name: string) => (
+    <button type="button" disabled={busy} aria-label={`Try ${name}`} onClick={() => onTry(bonus)}>Try it</button>
+  );
 
   useEffect(() => {
     if (open && !dialog.current?.open) dialog.current?.showModal();
@@ -63,7 +70,7 @@ export const Rules = ({ def, bet, player, open, onClose }: RulesProps) => {
           <p>Matches count from the left reel without gaps. Each line pays its best win, and all lines are added up.</p>
         </section>
 
-        {(wild || freeSpins || hold) && (
+        {(wild || freeSpins || hold || board) && (
           <section className="specials">
             {wild && <div><SymbolArt id={wild.id} /><p><b>Wild</b> stands in for any symbol above.</p></div>}
             {freeSpins && (
@@ -72,16 +79,29 @@ export const Rules = ({ def, bet, player, open, onClose }: RulesProps) => {
                 <p>
                   <b>Free spins.</b> {Object.entries(freeSpins.awards).map(([n, spins]) => `${n} tickets give ${spins}`).join(', ')}. Each win raises the multiplier by one, up to ×{freeSpins.maxMultiplier}. {Math.min(...Object.keys(freeSpins.awards).map(Number))} or more tickets during the round add {freeSpins.retrigger} spins.
                 </p>
+                {tryIt('freeSpins', 'free spins')}
               </div>
             )}
             {hold && (
               <div>
                 <SymbolArt id={hold.symbol} />
                 <p>
-                  <b>Hold and spin.</b> {hold.trigger} or more coins lock in place and you get {hold.respins} respins. Every new coin starts the count again. Then all coins pay, and a full board wins the {jackpots?.find((j) => j.id === hold.fullGrid)?.label} jackpot.
+                  <b>Hold and spin.</b> {hold.trigger} or more coins lock in place and you get {hold.respins} respins. Every new coin starts the count again. Then all coins pay, and filling all {def.reels.length * def.rows} places wins the {jackpots?.find((j) => j.id === hold.fullGrid)?.label} jackpot.
                 </p>
+                {tryIt('hold', 'hold and spin')}
               </div>
             )}
+            {board && (
+              <div>
+                <SymbolArt id={board.symbol} />
+                <p>
+                  <b>The board.</b> {board.trigger} dice put you on the board with {board.rolls} rolls. Every stop pays cash, gives another roll{freeSpins || hold ? ', starts a bonus game' : ''}{jackpots ? ', draws a jackpot' : ''} or moves you along. Reaching the finish pays {money((board.places[board.places.length - 1] as { times: number }).times * bet)}.
+                  {def.stats.board && <> The board comes up about once in {def.stats.board.every} spins, and {Math.round(def.stats.board.finishes * 100)} trips in 100 reach the finish.</>}
+                </p>
+                {tryIt('board', 'the board')}
+              </div>
+            )}
+            <p>Trying a bonus is free. It plays a real round with that bonus in it, but nothing is won or lost.</p>
           </section>
         )}
 

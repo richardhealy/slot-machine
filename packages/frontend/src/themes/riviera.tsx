@@ -1,42 +1,12 @@
-import { Backdrop, BonusLight, Halo } from './scenery';
+import { rivieraBoard } from './boards/riviera';
+import { Backdrop, BonusLight, Halo, House, Sail } from './scenery';
 import type { SceneProps, Theme } from './types';
-
-const wall = ['#f28a66', '#ffd98a', '#fff4df', '#f4b45c', '#e9685a', '#ffe9c4', '#f7a98c'];
 
 // x, y, width, height of each house on the headland
 const houses: [number, number, number, number][] = [
   [28, 440, 74, 120], [96, 470, 66, 130], [156, 432, 80, 170], [262, 486, 70, 130], [226, 530, 62, 110],
   [0, 540, 76, 150], [70, 566, 84, 150], [148, 588, 72, 130], [214, 610, 86, 120], [294, 578, 70, 140], [356, 626, 74, 100],
 ];
-
-const House = ({ box: [x, y, w, h], i }: { box: [number, number, number, number]; i: number }) => {
-  const cols = w > 72 ? 3 : 2;
-  const gap = w / (cols + 0.35);
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <rect width={w} height={h} fill={wall[i % wall.length]} />
-      <path d={`M${w * 0.78} 0H${w}V${h}H${w * 0.78}Z`} fill="#7c3b4d" opacity=".22" />
-      <path d={`M-5 2L${w * 0.24} -17H${w * 0.8}L${w + 5} 2Z`} fill="#cf5638" /><path d={`M${w * 0.62} -17H${w * 0.8}L${w + 5} 2H${w * 0.72}Z`} fill="#a63f32" />
-      {Array.from({ length: cols * Math.floor(h / 40) }, (_, n) => (
-        <g key={n} transform={`translate(${gap * 0.32 + (n % cols) * gap} ${14 + Math.floor(n / cols) * 36})`}>
-          <rect width="11" height="18" fill="#2d5d78" /><path d="M-5 0H0V18H-5ZM11 0H16V18H11Z" fill={i % 2 ? '#2f8f83' : '#2f6fb0'} />
-        </g>
-      ))}
-    </g>
-  );
-};
-
-const Sail = ({ x, y, s, a, b }: { x: number; y: number; s: number; a: string; b: string }) => (
-  <g className="bob" style={{ animationDelay: `${-x / 300}s` }}>
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d="M-62 14H70C66 32 56 40 40 40H-38C-52 40 -60 30 -62 14Z" fill="#fff8ea" /><path d="M-60 24H67C62 35 54 40 40 40H-38C-50 40 -57 34 -60 24Z" fill={b} />
-      <path d="M0 12V-150" stroke="#6b4334" strokeWidth="5" />
-      <path d="M6 -150C52 -100 72 -50 76 4H6Z" fill={a} /><path d="M6 -78C40 -70 58 -62 66 -42C72 -26 75 -10 76 4H6Z" fill={b} />
-      <path d="M-6 -138C-30 -90 -44 -40 -52 4H-6Z" fill="#fff8ea" /><path d="M-6 -138C-14 -90 -16 -40 -18 4H-6Z" fill="#cfdde6" />
-      <path d="M-70 50C-40 44 -10 56 20 50S70 46 92 52" fill="none" stroke="#fff8ea" strokeWidth="4" strokeLinecap="round" />
-    </g>
-  </g>
-);
 
 const Parasol = ({ x, y, s, tilt, color, dark }: { x: number; y: number; s: number; tilt: number; color: string; dark: string }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -154,6 +124,7 @@ export const riviera: Theme = {
   name: 'Cala Bella',
   signSize: 78,
   Scene,
+  board: rivieraBoard,
   colors: {
     enamelLight: '#fff09a', enamel: '#fbc91f', enamelDark: '#e0930f', enamelDeep: '#a85f0c', onEnamel: '#173f97',
     ring: '#1f55c4', ringDark: '#122f78', bulb: '#fff8d6', bulbOff: '#7fa8ee',

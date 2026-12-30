@@ -128,7 +128,7 @@ body {
 }
 
 .menu button,
-.rules header button {
+.rules button {
   min-height: 40px;
   padding: 0 14px 2px;
   border: 0;
@@ -239,6 +239,9 @@ body {
 .specials { display: grid; gap: 12px; margin-top: 24px; }
 .specials div { display: flex; gap: 14px; align-items: center; }
 .specials p { margin: 0; }
+.specials div p { flex: 1; }
+.specials button { background: var(--action); box-shadow: 0 4px 0 var(--action-dark); color: var(--on-action); }
+.specials button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .line-maps {
   display: grid;
@@ -304,15 +307,25 @@ body {
   .menu-games button { padding-inline: 12px; }
 }
 
+/* Two even rows of buttons, rather than one left over */
+@media (max-width: 800px) {
+  .menu { max-width: min(100%, 560px); }
+}
+
 @media (max-width: 560px) {
   .stage { --u: calc((100vw - 16px) / var(--units)); }
-  .menu { gap: 9px; }
-  .menu button { min-height: 44px; padding-inline: 10px; font-size: 18px; }
+  .menu { gap: 8px 6px; padding: 0 6px; }
+  .menu button { min-height: 44px; padding-inline: 8px; font-size: 17px; }
+  .menu > button { gap: 5px; }
   .rules-page { padding: 0 18px 20px; }
   .rules header { margin: 0 -18px; padding: 14px 18px 10px; }
   .rules h2 { font-size: 38px; }
   .pays { grid-template-columns: 1fr 1fr; }
   .pays .symbol { width: 50px; height: 50px; }
+  .specials { gap: 26px; }
+  .specials div { flex-wrap: wrap; gap: 8px 14px; align-items: start; }
+  .specials div p { flex-basis: calc(100% - 72px); }
+  .specials button { margin-left: 72px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

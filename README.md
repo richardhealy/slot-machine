@@ -1,19 +1,19 @@
 # Slot Machine Game
 
-A Vegas-style slot machine built with React, Vite, and TypeScript, and a template for making your own. It is a 1960s cabinet with a lever you can pull, standing in an illustrated scene. It comes with two games and three looks: Starlite (desert motel), Cala Bella (Riviera beach) and North Star (snowy lodge).
+A Vegas-style slot machine built with React, Vite, and TypeScript, and a template for making your own. It is a 1960s cabinet with a lever you can pull, standing in an illustrated scene. It comes with two games and three looks: Starlite (desert motel), Cala Bella (Riviera beach) and North Star (snowy lodge). Each look has its own board game with a story to follow, like the trails on old fruit machines.
 
 It is for play money only. Real-money games need a licence and certified testing.
 
-![A lever pull, a $105 win with coins flying, then postcards switching the machine to a beach and a snowy lodge](docs/images/demo.gif)
+![A lever pull, a $115 win with coins flying, then postcards switching the machine to a beach and a snowy lodge](docs/images/demo.gif)
 
-**On this page:** [The games](#the-games) · [Bonuses and jackpots](#bonuses-and-jackpots) · [Themes](#themes) · [Casino tricks](#casino-tricks) · [Pays and odds](#pays-and-odds) · [Getting started](#getting-started) · [Commands](#commands) · [Make it yours](#make-it-yours) · [API](#api)
+**On this page:** [The games](#the-games) · [The board](#the-board) · [Bonuses and jackpots](#bonuses-and-jackpots) · [Themes](#themes) · [Casino tricks](#casino-tricks) · [Pays and odds](#pays-and-odds) · [Getting started](#getting-started) · [Commands](#commands) · [Make it yours](#make-it-yours) · [API](#api)
 
 ## The games
 
 <table>
   <tr><th width="50%">Five reels</th><th width="50%">Three reels</th></tr>
   <tr>
-    <td><img src="docs/images/five-reels.jpg" alt="The five-reel machine paying $105 on two lines, with a wild in one of them"></td>
+    <td><img src="docs/images/five-reels.jpg" alt="The five-reel machine paying $140, with three wilds in one of its lines"></td>
     <td><img src="docs/images/three-reels.jpg" alt="The three-reel machine paying $100 for three lemons on its one line"></td>
   </tr>
 </table>
@@ -22,11 +22,52 @@ It is for play money only. Real-money games need a licence and certified testing
 
 Pull the lever or press Spin. Sound is made in the browser, with no audio files, and the choice to mute is remembered.
 
+## The board
+
+Three dice on the reels put you on the board. You roll, your piece moves along the trail, and every stop tells a bit of the story and gives you something. You have five rolls to reach the finish. Extra rolls are waiting on the way, and so are places that send you back.
+
+![Rolling the die on the Starlite board: the car drives past the diner, draws a jackpot at the Lucky Horseshoe and reaches the bright lights](docs/images/board.gif)
+
+Every theme has its own journey:
+
+<table>
+  <tr><th width="33%">Starlite</th><th width="33%">Cala Bella</th><th width="33%">North Star</th></tr>
+  <tr>
+    <td><img src="docs/images/board-starlite.jpg" alt="Road to the Bright Lights: a convertible at the World's Biggest Dinosaur, with two gallons left"></td>
+    <td><img src="docs/images/board-cala-bella.jpg" alt="Voyage to Treasure Island: a sailing boat at Mermaid rock, where the Minor jackpot lights up"></td>
+    <td><img src="docs/images/board-north-star.jpg" alt="Climb to the North Star: a reindeer sleigh at the summit, with coins flying"></td>
+  </tr>
+  <tr>
+    <td>Drive to the bright lights before the tank runs dry.</td>
+    <td>Sail to Treasure Island before the wind drops.</td>
+    <td>Climb to the summit before the lantern burns out.</td>
+  </tr>
+</table>
+
+What the places give:
+
+| Place | What it gives |
+| --- | --- |
+| Coin | The cash printed on it |
+| Die | One more roll |
+| Green arrows | A jump forward |
+| Red arrows | A slide back |
+| Ticket | Four free spins, played on the reels before you return to the board |
+| Pile of coins | A hold and spin, starting with six coins |
+| Crown | A draw for the Mini, Minor or Major jackpot |
+| Finish | The big prize, and the end of the trip |
+
+Both games have a board. The three-reel game has no other bonuses, so its ticket, coins and crown are cash prizes instead, and its finish pays twice as much.
+
+**To try it without waiting for three dice**, press "Try the board". Free spins and hold and spin have a "Try it" button under "Pays and odds". These practice rounds are real rounds that include the bonus, but nothing is won or lost.
+
+The board is pure luck: the server has rolled every die before the trip starts. If you leave halfway, you still get everything the trip won.
+
 ## Bonuses and jackpots
 
-These belong to the five-reel game.
+These belong to the five-reel game. They can start on the reels or on the board.
 
-**Free spins.** Three tickets give 8 spins, four give 12 and five give 20. Every win raises the multiplier by one, up to ×3. The scenery changes for the round:
+**Free spins.** Three tickets give 6 spins, four give 10 and five give 15. Every win raises the multiplier by one, up to ×3. The scenery changes for the round:
 
 <table>
   <tr><th width="33%">Starlite</th><th width="33%">Cala Bella</th><th width="33%">North Star</th></tr>
@@ -39,9 +80,9 @@ These belong to the five-reel game.
 
 **Hold and spin.** Six or more coins lock in place while the rest respins three times. Every new coin starts the count again. Then all the coins pay.
 
-![The hold and spin board with eight coins locked in place, one of them a Mini jackpot](docs/images/hold-and-spin.jpg)
+![The hold and spin board with ten coins locked in place, one of them a Minor jackpot](docs/images/hold-and-spin.jpg)
 
-**Jackpots.** Mini, Minor, Major and Grand grow with every bet, and everyone who plays the same bet size shares them. The first three are printed on coins. A board full of coins wins the Grand.
+**Jackpots.** Mini, Minor, Major and Grand grow with every bet, and everyone who plays the same bet size shares them. The first three are printed on coins, and drawn on the board. Filling all 15 places with coins wins the Grand.
 
 ## Themes
 
@@ -61,7 +102,7 @@ The machine is drawn on one grid, so it scales from phones to large monitors. Pe
 <p align="center">
   <img src="docs/images/phone-starlite.jpg" alt="Starlite with five reels on a phone" width="250">
   <img src="docs/images/phone-cala-bella.jpg" alt="Cala Bella with three reels on a phone" width="250">
-  <img src="docs/images/phone-north-star.jpg" alt="North Star with five reels on a phone" width="250">
+  <img src="docs/images/phone-north-star.jpg" alt="The North Star board on a phone" width="250">
 </p>
 
 ## Casino tricks
@@ -92,7 +133,7 @@ The published payback is measured by simulation, checked by the tests, and shown
 <details>
 <summary>See the whole page</summary>
 
-<p align="center"><img src="docs/images/pays-and-odds.png" alt="The Pays and odds page: pays for each symbol, bonus rules, all 20 lines, the 95.2% payback and what the player has won or lost so far" width="620"></p>
+<p align="center"><img src="docs/images/pays-and-odds.png" alt="The Pays and odds page: pays for each symbol, bonus rules, all 20 lines, the 96.2% payback and what the player has won or lost so far" width="620"></p>
 
 </details>
 
@@ -156,8 +197,9 @@ The backend decides the whole round before the reels stop, bonuses included, usi
 
 | To change | Edit |
 | --- | --- |
-| Odds, pays, lines, bets, bonuses, jackpots | `packages/engine/src/games/` (one file per game) |
+| Odds, pays, lines, bets, bonuses, jackpots, and what each place on the board gives | `packages/engine/src/games/` (one file per game) |
 | Colours, name on the sign, scenery | `packages/frontend/src/themes/` (one file per theme) |
+| The story, map and piece of a board | `packages/frontend/src/themes/boards/` (one file per theme) |
 | Symbol artwork | `packages/frontend/src/components/SymbolArt.tsx` |
 | Sounds | `packages/frontend/src/game/sound.ts` |
 | Shape of the machine | `Cabinet.tsx` and `SlotMachine.css` in `packages/frontend/src/components/` |
@@ -169,23 +211,25 @@ A game is one file, and the server, the screen and the simulator all read it. Ev
 1. Edit a file in `games/`, or copy one and add it to the list in `packages/engine/src/index.ts`. The first in the list is the default.
 2. The strips use the symbols' ids. A new symbol called `plum` also needs a drawing called `sym-plum` in `SymbolArt.tsx`.
 
-   ![The eleven symbols with their ids: seven, diamond, bell, bar, grapes, orange, lemon, cherry, wild, ticket and coin](docs/images/symbols.png)
+   ![The twelve symbols with their ids: seven, diamond, bell, bar, grapes, orange, lemon, cherry, wild, ticket, coin and dice](docs/images/symbols.png)
 
 3. Reels stop on every strip position with equal chance, so a symbol gets rarer by appearing less often on the strips.
 4. Run `pnpm simulate`. It prints the payback, how often the game pays, what each bonus is worth, and how often each jackpot falls:
 
 ```
 Five reels (grand-tour), 2,000,000 spins, seed 101
-  Payback                   95.02% ± 0.47%
-    from lines              53.56% (exact: 53.56%)
-    from free spins         22.67%
-    from hold and spin      18.79%
-  Pays anything             1 in 3.06
-  Free spins                1 in 135, worth 30.7x the bet
+  Payback                   96.25% ± 0.47%
+    from lines              48.28% (exact: 48.15%)
+    from free spins         14.55%
+    from hold and spin      14.96%
+    from the board          18.45%
+  Pays anything             1 in 3.24
+  Board                     1 in 146, worth 26.9x the bet
+    reaches the finish      47.35%, after 5.5 rolls on average
   ...
 ```
 
-5. Put the measured numbers in `stats`. `pnpm test` fails if they are not true.
+5. Put the measured numbers in `stats`, the board's included. `pnpm test` fails if they are not true.
 
 To run one game, a number of spins and a fixed seed: `pnpm simulate grand-tour 5000000 42`.
 
@@ -196,7 +240,8 @@ All paths here are inside `packages/frontend/src`.
 1. Copy `themes/starlite.tsx` to a new file and change `id`, `name` and `colors`. Every colour is described in `themes/types.ts`.
 2. Redraw `Scene`. It is an SVG on a 1600 x 1000 grid. Keep the middle simple, because the machine stands there and phones show little else. `themes/scenery.tsx` has ready-made suns, stars, light bulbs and palms.
 3. Put what should light up during bonus rounds inside `<BonusLight on={bonus}>`.
-4. Add the theme to the list in `themes/index.ts`. The first one is the default, and its postcard is made from the scene. With a single theme in the list, the postcards are hidden.
+4. Copy a file in `themes/boards/` for the board, and write your own journey. It needs a name and a line for the start and each of the 19 places on the way, in the same order as `places` in the game files, and two endings. Both games share the story, so a line should fit whatever the place gives: a cash prize in one game may be free spins in the other. The trail draws itself, for wide and tall screens.
+5. Add the theme to the list in `themes/index.ts`. The first one is the default, and its postcard is made from the scene. With a single theme in the list, the postcards are hidden.
 
 ## API
 
@@ -224,6 +269,11 @@ It answers with everything that happens, in order:
     "base": { "stops": [...], "grid": [["bar", "lemon", "cherry"], ...], "lines": [...], "win": 750 },
     "hold": { ... },       // Only when hold and spin was won
     "freeSpins": { ... },  // Only when free spins were won
+    "board": {             // Only when three dice came up
+      "turns": [{ "die": 4, "stops": [{ "place": 4, "win": 1000 }], "left": 4 }, ...],
+      "finished": true,
+      "win": 25000
+    },
     "win": 750
   },
   "player": { "balance": 99750, "jackpots": { ... }, ... }

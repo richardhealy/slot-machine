@@ -1,5 +1,6 @@
 import { GAMES } from 'engine';
 import { CSSProperties, useEffect, useRef, useState } from 'react';
+import { Board } from './components/Board';
 import { Menu } from './components/Menu';
 import type { ReelHandle } from './components/Reel';
 import { Rules } from './components/Rules';
@@ -74,13 +75,39 @@ const App = () => {
           setGameId(next.id);
         }}
         onRules={() => setRulesOpen(true)}
+        onBoard={() => game.practise('board')}
         onSound={() => setSoundSetting(soundOn ? 'off' : 'on')}
         onTricks={() => setTrickSetting(tricks ? 'off' : 'on')}
       />
       <SlotMachine def={def} theme={theme} game={game} reels={reels} />
       {tricks && <TrickCard log={game.log} />}
       {THEMES.length > 1 && <ThemePicker current={theme} onPick={(t) => setThemeId(t.id)} />}
-      <Rules def={def} bet={game.bet} player={game.player} open={rulesOpen} onClose={() => setRulesOpen(false)} />
+      <Rules
+        def={def}
+        bet={game.bet}
+        player={game.player}
+        open={rulesOpen}
+        busy={game.spinning}
+        onClose={() => setRulesOpen(false)}
+        onTry={(bonus) => {
+          setRulesOpen(false);
+          void game.practise(bonus);
+        }}
+      />
+      {game.board && (
+        <Board
+          def={def}
+          theme={theme}
+          board={game.board}
+          bet={game.bet}
+          pots={game.pots}
+          practice={game.practice}
+          soundOn={soundOn}
+          onRoll={game.roll}
+          onSkip={game.skip}
+          onSound={() => setSoundSetting(soundOn ? 'off' : 'on')}
+        />
+      )}
     </main>
   );
 };

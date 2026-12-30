@@ -16,7 +16,7 @@ import './SlotMachine.css';
 
 /** Somewhere to stand before the first spin that does not look like a win or a bonus. */
 function quietStops(def: GameDefinition): number[] {
-  const special = [def.freeSpins?.symbol, def.hold?.symbol];
+  const special = [def.freeSpins?.symbol, def.hold?.symbol, def.board?.symbol];
   for (;;) {
     const stops = def.reels.map((strip) => Math.floor(Math.random() * strip.length));
     const grid = gridAt(def.reels, stops, def.rows);
@@ -87,7 +87,7 @@ const SlotMachine = ({ def, theme, game, reels }: SlotMachineProps) => {
 
       <div className="counters">
         <Counter label="Balance" value={game.balance} digits={6} />
-        <Counter label="Win" value={game.win} digits={5} />
+        <Counter label={game.practice ? 'Practice win' : 'Win'} value={game.win} digits={5} />
       </div>
 
       <form
