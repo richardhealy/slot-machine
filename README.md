@@ -6,7 +6,7 @@ It is for play money only. Real-money games need a licence and certified testing
 
 ![A lever pull, a $115 win with coins flying, then postcards switching the machine to a beach and a snowy lodge](docs/images/demo.gif)
 
-**[Watch the video](docs/video/board-stories.mp4)**: one trip on each of the three boards, in two minutes. It has no sound.
+**[Download the video](docs/video/board-stories.mp4?raw=true)** (10 MB, no sound): one trip on each of the three boards, in two minutes.
 
 **On this page:** [The games](#the-games) · [The board](#the-board) · [Bonuses and jackpots](#bonuses-and-jackpots) · [Themes](#themes) · [Casino tricks](#casino-tricks) · [Pays and odds](#pays-and-odds) · [Getting started](#getting-started) · [Commands](#commands) · [Make it yours](#make-it-yours) · [API](#api)
 
@@ -46,9 +46,9 @@ Every theme has its own journey:
   </tr>
 </table>
 
-Watch a whole trip on each, bonuses included (two minutes, no sound):
+To watch a whole trip on each, bonuses included, click the picture. It downloads a two-minute video (10 MB, no sound).
 
-[![Play the video: the Starlite, Cala Bella and North Star boards side by side](docs/images/video-board-stories.jpg)](docs/video/board-stories.mp4)
+[![Download the video: the Starlite, Cala Bella and North Star boards side by side](docs/images/video-board-stories.jpg)](docs/video/board-stories.mp4?raw=true)
 
 What the places give:
 
